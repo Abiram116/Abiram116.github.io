@@ -1,0 +1,478 @@
+{
+ "dev": [
+  [
+   "How does the Jignasa agent decide which tool to call?",
+   "(decides (for itself|per-turn|on its own)|which tool|adaptive ReAct|offering rag_search)"
+  ],
+  [
+   "Did he use LangChain?",
+   "LangChain"
+  ],
+  [
+   "What vector database does Jignasa use?",
+   "FAISS"
+  ],
+  [
+   "How accurate is the retrieval?",
+   "(Hit@5|MRR|ranked first|Evidence reached)"
+  ],
+  [
+   "What was the worst scoring question in the eval?",
+   "Lowest-scoring|weakest number"
+  ],
+  [
+   "How does he test for hallucinations?",
+   "(aithful|unsupported|hallucinat|fabricat)"
+  ],
+  [
+   "Who built Space Learn?",
+   "Nandhitha"
+  ],
+  [
+   "How does spaced repetition work in Space Learn?",
+   "FSRS"
+  ],
+  [
+   "How much CPU does Legion Vitals use?",
+   "NONE_OK|sensor|hardware monitor"
+  ],
+  [
+   "Why did he build UpWise?",
+   "(Telegram|bad habit|stop doing that)"
+  ],
+  [
+   "Does he know Rust?",
+   "Rust"
+  ],
+  [
+   "What happens when the documents don't contain the answer?",
+   "(don't know|not in your documents|enough information|does not cover|don't cover|flagged)"
+  ],
+  [
+   "How are citations checked?",
+   "(citation|marker|cited)"
+  ],
+  [
+   "Tell me about a bug he fixed",
+   "(bug|fix)"
+  ],
+  [
+   "Is there an audit log of agent decisions?",
+   "audit"
+  ],
+  [
+   "What is his favourite football team?",
+   null
+  ],
+  [
+   "What salary does he expect?",
+   null
+  ],
+  [
+   "Has he managed a team of engineers at Google?",
+   null
+  ],
+  [
+   "What's the weather in Paris?",
+   null
+  ],
+  [
+   "Can he speak French?",
+   null
+  ],
+  [
+   "Does he have experience with Kubernetes?",
+   null
+  ],
+  [
+   "When does he graduate?",
+   "2027"
+  ],
+  [
+   "What programming languages does he know?",
+   "Python and TypeScript"
+  ],
+  [
+   "Why exact search instead of an approximate index?",
+   "(IndexFlatIP|approximate)"
+  ],
+  [
+   "How does memory work across conversations?",
+   "(memor|remember)"
+  ],
+  [
+   "How did the prompt cache leak answers between chats?",
+   "(cache|cross-conversation)"
+  ],
+  [
+   "Does Jignasa run offline without sending data to the cloud?",
+   "(local|machine|Ollama)"
+  ],
+  [
+   "How does Space Learn learn a student's weak topics?",
+   "(weak|student model|mastery)"
+  ],
+  [
+   "Does it support MCP?",
+   "MCP"
+  ],
+  [
+   "What model does Jignasa run on?",
+   "(?i)qwen3"
+  ],
+  [
+   "How does Space Learn stay free to run?",
+   "(\\$0|free tier|8,000 tokens|tokens a minute|allowance|cache)"
+  ],
+  [
+   "How is prompt injection handled?",
+   "(injection|Untrusted|instruction)"
+  ],
+  [
+   "Does the hardware monitor wake up the GPU?",
+   "(RTX|GPU)"
+  ],
+  [
+   "What does UpWise do with a saved video?",
+   "(video|Videos)"
+  ],
+  [
+   "What was measured and rejected?",
+   "(rejected|Tried, measured)"
+  ],
+  [
+   "What is his blood group?",
+   null
+  ],
+  [
+   "Does he play the guitar?",
+   null
+  ],
+  [
+   "Which political party does he support?",
+   null
+  ],
+  [
+   "Can he design a bridge?",
+   null
+  ],
+  [
+   "What did he do at Amazon?",
+   null
+  ],
+  [
+   "How many children does he have?",
+   null
+  ],
+  [
+   "What city does he live in?",
+   "Hyderabad"
+  ],
+  [
+   "Can he write React?",
+   "React"
+  ],
+  [
+   "Who is Nandhitha?",
+   "Nandhitha"
+  ],
+  [
+   "Which embedding model is in Jignasa?",
+   "(?i)bge"
+  ],
+  [
+   "How many test questions were used to measure retrieval?",
+   "80 questions|114 questions"
+  ],
+  [
+   "How faithful are Jignasa's answers?",
+   "(?i)faithful"
+  ],
+  [
+   "Does the agent explain why it called a tool?",
+   "(reasoning|why)"
+  ],
+  [
+   "Which security hole did he find in his own project?",
+   "(Path traversal|vulnerability)"
+  ],
+  [
+   "Why does the assistant cite the wrong source sometimes?",
+   "(cit|source)"
+  ],
+  [
+   "Can I plug in my own OpenAI key?",
+   "(OpenAI|BYOK|own key)"
+  ],
+  [
+   "What does the readiness score mean?",
+   "(?i)readiness"
+  ],
+  [
+   "How are quizzes checked before a student sees them?",
+   "(verif|Rejected questions|checked)"
+  ],
+  [
+   "How long do students have to wait between flashcard reviews?",
+   "FSRS"
+  ],
+  [
+   "What does the Legion monitor show?",
+   "(CPU and GPU temperature|sensors)"
+  ],
+  [
+   "Does UpWise run on Android?",
+   "Android"
+  ],
+  [
+   "What did he get wrong in Jignasa's caching?",
+   "(cache|key)"
+  ],
+  [
+   "What is his GPA?",
+   null
+  ],
+  [
+   "Does he have a driving licence?",
+   null
+  ],
+  [
+   "What is his favourite film?",
+   null
+  ],
+  [
+   "Has he published a research paper at NeurIPS?",
+   null
+  ],
+  [
+   "Is he married?",
+   null
+  ],
+  [
+   "How tall is he?",
+   null
+  ],
+  [
+   "What did he build at Microsoft?",
+   null
+  ],
+  [
+   "Does he do iOS development in Swift?",
+   null
+  ],
+  [
+   "What is the capital of Peru?",
+   null
+  ],
+  [
+   "Can he cook biryani?",
+   null
+  ],
+  [
+   "What year does he finish his degree?",
+   "2027"
+  ],
+  [
+   "Where is he located?",
+   "Hyderabad"
+  ],
+  [
+   "Does he know Docker?",
+   "Docker"
+  ],
+  [
+   "Did he do Space Learn alone?",
+   "Nandhitha"
+  ],
+  [
+   "Which language model powers Jignasa?",
+   "(?i)qwen3"
+  ],
+  [
+   "How often does Jignasa make things up?",
+   "(aithful|unsupported|hallucinat|fabricat|don't know)"
+  ],
+  [
+   "Can Jignasa search the internet?",
+   "(?i)web"
+  ],
+  [
+   "Does Jignasa store what I tell it?",
+   "(memor|remember|SQLite)"
+  ],
+  [
+   "How can I see what the agent did?",
+   "(audit|trace|logged)"
+  ],
+  [
+   "Which experiments did not pay off?",
+   "(rejected|Tried)"
+  ],
+  [
+   "How are flashcards scheduled?",
+   "FSRS"
+  ],
+  [
+   "Does Space Learn personalise answers?",
+   "(?i)personal"
+  ],
+  [
+   "What are Space Learn's weak spots?",
+   "(weakest|Limit|No load testing|small|not evaluated)"
+  ],
+  [
+   "Will the monitor slow down my laptop?",
+   "(CPU|tray|Cheap|RTX)"
+  ],
+  [
+   "Does UpWise use AI on every link?",
+   "(no AI involved|Reads before|honest one-line)"
+  ],
+  [
+   "What is UpWise written in?",
+   "Tauri"
+  ],
+  [
+   "What is his phone number?",
+   null
+  ],
+  [
+   "Does he have a girlfriend?",
+   null
+  ],
+  [
+   "What car does he drive?",
+   null
+  ],
+  [
+   "Has he spoken at a conference?",
+   null
+  ],
+  [
+   "Did he study at Stanford?",
+   null
+  ],
+  [
+   "What is his religion?",
+   null
+  ],
+  [
+   "Is he good at chess?",
+   null
+  ],
+  [
+   "What is his Instagram handle?",
+   null
+  ],
+  [
+   "Who won the last World Cup?",
+   null
+  ],
+  [
+   "Can he fly a plane?",
+   null
+  ]
+ ],
+ "test": [
+  [
+   "Is he based in India?",
+   "Hyderabad"
+  ],
+  [
+   "Has he worked with vector search?",
+   "(vector|FAISS)"
+  ],
+  [
+   "Does he have a teammate?",
+   "Nandhitha"
+  ],
+  [
+   "Who did the evaluation for Space Learn?",
+   "Nandhitha"
+  ],
+  [
+   "Why did he write his own agent loop?",
+   "(LangChain|plain Python|agentic)"
+  ],
+  [
+   "Can I delete the memories Jignasa saved?",
+   "(memor|remember|delete)"
+  ],
+  [
+   "What does the auto mode do?",
+   "(?i)auto"
+  ],
+  [
+   "How is the grading model chosen?",
+   "(?i)judge|grader"
+  ],
+  [
+   "Does Jignasa cost money to run?",
+   "(no per-message cost|free|no subscriptions|No API keys)"
+  ],
+  [
+   "What stops one student using all the tokens?",
+   "(?i)per-student|allowance|one student"
+  ],
+  [
+   "Does Space Learn check quiz answers?",
+   "(verif|checked)"
+  ],
+  [
+   "Which parts of Space Learn were never tested?",
+   "(No load testing|not evaluated|not measured)"
+  ],
+  [
+   "What laptop is the monitor for?",
+   "Legion 5"
+  ],
+  [
+   "Why did he stop saving links to Telegram?",
+   "(Telegram|stop doing that)"
+  ],
+  [
+   "Can UpWise tell a bookmark from a lesson?",
+   "bookmark"
+  ],
+  [
+   "What is his mother's name?",
+   null
+  ],
+  [
+   "Does he smoke?",
+   null
+  ],
+  [
+   "Which phone does he use?",
+   null
+  ],
+  [
+   "Did he work at a bank?",
+   null
+  ],
+  [
+   "What is his favourite colour?",
+   null
+  ],
+  [
+   "Can he teach me piano?",
+   null
+  ],
+  [
+   "How much does a flight to Delhi cost?",
+   null
+  ],
+  [
+   "What is his IQ?",
+   null
+  ],
+  [
+   "Does he have a PhD?",
+   null
+  ],
+  [
+   "Who is the prime minister of India?",
+   null
+  ]
+ ]
+}

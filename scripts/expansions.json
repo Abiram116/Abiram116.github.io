@@ -1,0 +1,334 @@
+[
+ {
+  "m": "decides per-turn whether to call a tool at all",
+  "q": [
+   "how does the agent choose a tool",
+   "is it really agentic",
+   "how does the agent decide what to do"
+  ]
+ },
+ {
+  "m": "Auto (default) — a cheap heuristic",
+  "q": [
+   "what are the answer modes",
+   "how does auto mode work"
+  ]
+ },
+ {
+  "m": "Why exact search (FAISS",
+  "q": [
+   "why FAISS",
+   "which vector store",
+   "why not HNSW",
+   "approximate nearest neighbour"
+  ]
+ },
+ {
+  "m": "The correct PDF appeared in the top 5",
+  "q": [
+   "how accurate is retrieval",
+   "retrieval benchmark",
+   "does retrieval find the right document",
+   "hit rate"
+  ]
+ },
+ {
+  "m": "are directly supported by the retrieved context",
+  "q": [
+   "how often does it hallucinate",
+   "faithfulness score",
+   "are the answers grounded",
+   "how good are the answers"
+  ]
+ },
+ {
+  "m": "Lowest-scoring question",
+  "q": [
+   "which question did it fail",
+   "worst result in the evaluation",
+   "where does it go wrong"
+  ]
+ },
+ {
+  "m": "Judge model is local",
+  "q": [
+   "who grades the answers",
+   "can the scores be trusted",
+   "evaluation caveats"
+  ]
+ },
+ {
+  "m": "picked the right tool(s)",
+  "q": [
+   "tool selection accuracy",
+   "how is tool choice tested"
+  ]
+ },
+ {
+  "m": "prompted to say \"I don't know\"",
+  "q": [
+   "what if the answer is not in the documents",
+   "does it admit when it doesn't know",
+   "unanswerable questions"
+  ]
+ },
+ {
+  "m": "every routing decision, tool call, and guardrail block is logged",
+  "q": [
+   "audit trail",
+   "can you see why the agent did something",
+   "observability and logging"
+  ]
+ },
+ {
+  "m": "It also remembers durable things",
+  "q": [
+   "how does memory work",
+   "what does it remember about me",
+   "long-term memory between chats",
+   "memory across conversations",
+   "does it store what I tell it"
+  ]
+ },
+ {
+  "m": "caches full responses to skip a repeat LLM call",
+  "q": [
+   "cache bug between conversations",
+   "a bug where answers leaked between chats",
+   "difficult bug he debugged"
+  ]
+ },
+ {
+  "m": "The answer confidently stated 1.96.0",
+  "q": [
+   "wrong citation bug",
+   "a time the model was confidently wrong",
+   "debugging a hallucination"
+  ]
+ },
+ {
+  "m": "The fix was mechanical",
+  "q": [
+   "how did he fix the citation problem",
+   "lesson about prompting small models"
+  ]
+ },
+ {
+  "m": "A small blocked-pattern list catches",
+  "q": [
+   "prompt injection defence",
+   "jailbreak protection"
+  ]
+ },
+ {
+  "m": "there's no per-message cost",
+  "q": [
+   "is my data private",
+   "does it send data to the cloud",
+   "does it work offline",
+   "local model privacy"
+  ]
+ },
+ {
+  "m": "Qwen3:8b",
+  "q": [
+   "which LLM does Jignasa run",
+   "what model is used",
+   "embedding model"
+  ]
+ },
+ {
+  "m": "FSRS-5 in Python and TypeScript",
+  "q": [
+   "how does spaced repetition work",
+   "flashcard scheduling",
+   "FSRS"
+  ]
+ },
+ {
+  "m": "Weak concepts from quiz answers",
+  "q": [
+   "how does it know what a student is weak at",
+   "student model",
+   "personalisation and bandit"
+  ]
+ },
+ {
+  "m": "One student can't spend everyone's day",
+  "q": [
+   "how is it free to run",
+   "rate limits and token budget",
+   "keeping costs down"
+  ]
+ },
+ {
+  "m": "Decides whether the files cover the question",
+  "q": [
+   "coverage judge",
+   "refusing questions the notes don't cover"
+  ]
+ },
+ {
+  "m": "Removes markers that point nowhere",
+  "q": [
+   "how are citations verified",
+   "checking sources"
+  ]
+ },
+ {
+  "m": "Tried, measured, rejected",
+  "q": [
+   "ideas that did not work",
+   "experiments that failed"
+  ]
+ },
+ {
+  "m": "No load testing of the deployed service",
+  "q": [
+   "what are the limitations",
+   "what is missing or not tested",
+   "weak spots of Space Learn"
+  ]
+ },
+ {
+  "m": "A tiny hardware monitor",
+  "q": [
+   "what is Legion Vitals",
+   "hardware monitoring app"
+  ]
+ },
+ {
+  "m": "Never wakes the RTX",
+  "q": [
+   "does it wake the GPU",
+   "low overhead monitoring",
+   "sensor accuracy",
+   "will it slow down my laptop"
+  ]
+ },
+ {
+  "m": "UpWise is what I built to stop doing that",
+  "q": [
+   "why did he build UpWise",
+   "what problem does UpWise solve",
+   "what is UpWise"
+  ]
+ },
+ {
+  "m": "Reads before it saves",
+  "q": [
+   "what happens when I save a link",
+   "video and article summaries"
+  ]
+ },
+ {
+  "m": "Tauri (Rust + React/TypeScript)",
+  "q": [
+   "what is UpWise built with",
+   "Android and Windows app",
+   "Rust project",
+   "what is UpWise written in"
+  ]
+ },
+ {
+  "m": "Both tools require a reasoning argument",
+  "q": [
+   "does the agent give a reason for each tool call",
+   "why did it call that tool"
+  ]
+ },
+ {
+  "m": "Readiness.",
+  "q": [
+   "what does the readiness number mean",
+   "am I ready for the exam"
+  ]
+ },
+ {
+  "m": "Plan coverage, write, check in code, verify each answer",
+  "q": [
+   "how are quizzes generated and checked",
+   "quiz verification with a second model"
+  ]
+ },
+ {
+  "m": "The main benchmark is 114 questions",
+  "q": [
+   "how many questions are in the benchmark",
+   "how is Space Learn evaluated"
+  ]
+ },
+ {
+  "m": "Optional cloud fallback",
+  "q": [
+   "can I use my own OpenAI or Anthropic key",
+   "bring your own API key"
+  ]
+ },
+ {
+  "m": "Study mode. College exam, GATE",
+  "q": [
+   "what are the study modes",
+   "exam preparation modes"
+  ]
+ },
+ {
+  "m": "Goal and countdown",
+  "q": [
+   "does it plan my study days",
+   "countdown to the exam"
+  ]
+ },
+ {
+  "m": "Planned fallback",
+  "q": [
+   "what happens when the model limit runs out"
+  ]
+ },
+ {
+  "m": "Knows when to leave you alone",
+  "q": [
+   "what happens to my streak if I take a break"
+  ]
+ },
+ {
+  "m": "Nudges at the times you actually learn",
+  "q": [
+   "how do reminders and notifications work"
+  ]
+ },
+ {
+  "m": "One worker, in-process limits",
+  "q": [
+   "how is it deployed",
+   "hosting and infrastructure"
+  ]
+ },
+ {
+  "m": "Guards in code, not row-level security",
+  "q": [
+   "how is user data protected",
+   "who can read my documents"
+  ]
+ },
+ {
+  "m": "Parses each PDF in its own process",
+  "q": [
+   "what if someone uploads a malicious PDF"
+  ]
+ },
+ {
+  "m": "Reads headings and pages from a PDF",
+  "q": [
+   "how are PDFs parsed",
+   "scanned documents"
+  ]
+ },
+ {
+  "m": "Keyword and vector search in one SQL function",
+  "q": [
+   "hybrid search",
+   "why combine keyword and vector search"
+  ]
+ }
+]

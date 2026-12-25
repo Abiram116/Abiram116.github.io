@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Games and a wall to break | Sree Abiram Mandava</title>
+<meta name="description" content="Grave Dash and Sky Rush, two Android games, and three switches that slow this page down on purpose.">
+<link rel="canonical" href="https://abiram116.github.io/play/">
+<meta property="og:title" content="I make games, too">
+<meta property="og:description" content="Grave Dash, Sky Rush, and three switches that slow this page down on purpose.">
+<meta property="og:url" content="https://abiram116.github.io/play/">
+<meta property="og:image" content="https://abiram116.github.io/assets/og.png">
+<meta property="og:image:alt" content="Sree Abiram Mandava in front of a wall of sunlit blue tiles, beside the words: I build AI systems that show their work.">
+<!-- part:head -->
+</head>
+<body>
+<a class="skip" href="#games">Skip to the games</a>
+<!-- part:bar -->
+
+<main id="top">
+
+  <section class="project games" id="games" aria-labelledby="games-title" data-light="golden">
+    <div class="sheet">
+      <h1 id="games-title">I make games, too</h1>
+      <p class="lead">Grave Dash is a one-thumb slasher for Android. Drag a line, let go, and everything on it falls apart.</p>
+      <p>Two of us are building it in Godot, each with our own AI coding agent. Both agents follow one shared rulebook, and a bot plays whole runs by itself to check the difficulty. So far it has five chapters, five bosses and twelve trials.</p>
+      <p class="links"><a href="/media/gravedash-trailer.mp4" id="watch">Watch the trailer</a> <span>2:09, with sound</span></p>
+      <p class="before">Before that I made Sky Rush, a flying game over a dinosaur world with an asteroid on the way, in Kotlin and Filament.</p>
+      <dl class="kit">
+        <div><dt>What I play</dt><dd>God of War, Hollow Knight: Silksong, Black Myth: Wukong, Phantom Blade Zero, Uncharted 4, Ghost of Tsushima, both parts of The Last of Us, Resident Evil Requiem</dd></div>
+      </dl>
+    </div>
+    <div class="bay">
+      <div class="bay-view" data-wall="graves"></div>
+      <p class="bay-note">On the wall: Grave Dash in tiles. Drag a line through them and let go. <button type="button" id="cut">Or cut them for me</button></p>
+      <figure class="mount-games">
+        <div class="phone film"><video src="/media/gravedash.mp4" poster="/media/gravedash.webp" width="432" height="768" muted loop playsinline preload="none" aria-label="Grave Dash gameplay: a line is drawn through a row of skeletons, the knight dashes along it, and they fall apart"></video><img src="/media/phone.webp" alt="" width="640" height="1104"></div>
+        <div class="pane"><img src="/media/skyrush.webp" alt="Sky Rush: a jet flying low over the sea towards a mountain, with a countdown to the asteroid" width="1440" height="664" loading="lazy"></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="project project-flip speed" id="speed" data-wide data-light="golden" aria-labelledby="speed-title">
+    <div class="sheet">
+      <div class="speed-top">
+      <h2 id="speed-title">Go on, slow this page down</h2>
+      <p>The wall behind this page is <b id="tiles">about 20,000</b> small 3D tiles, each one lit and casting a shadow. It stays smooth because of three decisions. Switch one off and watch what it was saving you.</p>
+      </div>
+      <div class="speed-end">
+      <ul class="switches">
+        <li><button type="button" role="switch" aria-checked="true" data-opt="batch"><b>Draw every tile in one go</b> <span>Off: the graphics chip gets a separate order for each tile.</span></button></li>
+        <li><button type="button" role="switch" aria-checked="true" data-opt="sleep"><b>Let still tiles sleep</b> <span>Off: every tile&rsquo;s movement is worked out on every frame, moving or not.</span></button></li>
+        <li><button type="button" role="switch" aria-checked="true" data-opt="window"><b>Forget what&rsquo;s off screen</b> <span>Off: do the sums for every tile down the whole page.</span></button></li>
+      </ul>
+      <p class="verdict" id="verdict" role="status">Everything is on.</p>
+      </div>
+    </div>
+    <div class="bay">
+      <div class="bay-view" data-wall="cost"></div>
+      <p class="bay-note meter"><b id="meter-ms">0.0 ms</b> <span id="meter-more">of work per frame, on your device. The dark line is 16.7 ms, the most a frame can take at 60 a second.</span></p>
+    </div>
+  </section>
+
+  <!-- part:end light=dusk -->
+</main>
+<dialog id="cinema" aria-label="Grave Dash trailer"><video controls playsinline preload="none" poster="/media/gravedash.webp" width="608" height="1080"><track kind="captions" srclang="en" label="English" src="/media/gravedash-trailer.vtt"></video><button type="button" class="btn">Close</button></dialog>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -8,13 +8,10 @@ web
 
 ## Stack
 
-Vite + React + TypeScript, compiled to a fully static bundle and deployed to
+Vite + vanilla TypeScript, compiled to a fully static bundle and deployed to
 GitHub Pages from `dist/`. **Hard constraint: no backend, no server runtime, no
-hosting cost.** The user's requirement is a static GitHub Pages deploy; React is
-present only because React Flow requires it. Libraries requested by the user:
-React Flow, GSAP (+ScrollTrigger), Three.js / react-three-fiber.
-
-Higgsfield (via MCP) is the image/video generation source for site assets.
+hosting cost.** Three.js draws the background wall and Lenis smooths scrolling;
+there is no UI framework. Four pages: Home, On AI, Ask, Play.
 
 ## Users
 
@@ -35,10 +32,10 @@ believing he can own an AI feature end to end.
 
 ## Positioning
 
-A final-year undergraduate who builds complete, local-first AI systems rather
-than notebook demos: structure-aware ingestion, retrieval, an agentic loop that
-chooses its own tools, durable memory, and an auditable trail of every agent
-decision — shipped as a working product with a real frontend.
+An AI Engineer intern and final-year undergraduate who builds complete AI systems
+rather than notebook demos: agents, search that cites its sources, and the apps
+people use them through. He also has a view on where AI is going, and argues it with
+sources.
 
 The honest differentiator is the trajectory: unremarkable on paper, obsessive in
 practice. Curiosity arrived before the marks did.
@@ -83,13 +80,25 @@ Real and verified:
   embeddings, Docling structure-aware PDF parsing, agentic ReAct tool loop,
   durable memory, queryable audit trail of agent decisions. FastAPI +
   React 19/TypeScript. `github.com/Abiram116/Jignasa`
-- **SpaceLearn** — React Native study app: spaces/subspaces, AI tutor chat, PDF
-  summarization, performance-based suggestions. Supabase.
-  `github.com/Abiram116/SpaceLearn`
+- **Space Learn** — study app that answers from the student's own notes and names the
+  page. Capstone by two people; retrieval and the evaluation are Nandhitha's.
+  `github.com/Abiram116/New-Space-Learn`
+- **UpWise** — turns saved links into a learning plan. Windows and Android. Solo.
+- **Legion Vitals** — hardware monitor for his laptop. Solo.
+- **AI Engineer intern, Omaha Technologies**, remote, October 2026 to March 2027.
+  Source: the owner and his LinkedIn. What he works on there isn't public yet.
+- **Research intern, deep learning, IIIT-H iHUB DATA**, Hyderabad, August to October
+  2025. PyTorch model for labelling tissue in hyperspectral images. Source: his résumé.
+- **Grave Dash** — one-thumb slasher for Android in Godot, built by two people, each
+  with their own AI coding agent (his is Claude Code). Not released. Private repo.
+- **Sky Rush** — his earlier flying game for Android, Kotlin and Filament. Archived.
+- He plays a lot of games on his laptop and calls himself a big vibe coder.
 - Archive (second-year): Image Colorization (autoencoder + U-Net, CUDA/RTX 4060),
   Handwritten Digit Recognition (MNIST + Django), LinSolverX (simplex/graphical/
   transportation solvers), Recipeasy (Google auth, meal calendar, GSAP).
-- **AWS Certified Cloud Practitioner** and **AWS Certified Developer — Associate**.
+- **Microsoft Certified: Azure AI Apps and Agents Developer Associate** (earned 4 October 2026,
+  expires October 2027), **Microsoft Certified: Azure AI Fundamentals** and **AWS Certified Cloud
+  Practitioner**. The owner also holds AWS Certified Developer – Associate but asked for it not to be shown.
 - **7th rank across Hyderabad**, LogIQids Logical Reasoning Olympiad.
 - Volunteered on a **Guinness World Record** — Dr. APJ Abdul Kalam's portrait
   built from Rubik's cubes.
@@ -101,12 +110,9 @@ Real and verified:
 Absences that must never be fabricated:
 
 - **No testimonials, recommendations or written quotes** from anyone.
-- **No internship, freelance or client work.** No shipped-to-users metrics, no
+- **No full-time job, freelance or client work.** Two internships only. No shipped-to-users metrics, no
   user counts, no revenue, no company logos.
-- **No professional photograph of the owner exists yet.** The plan is to generate
-  one with Higgsfield **from the owner's own real reference photos**, so it is his
-  genuine likeness. A synthesized person who is not him must never be presented as
-  him.
+- A synthesized person who is not him must never be presented as him.
 
 ## Product Principles
 
@@ -116,15 +122,14 @@ Absences that must never be fabricated:
    trade-offs. "Built a RAG system" is a claim; a walkable agent graph is proof.
 3. **Curate ruthlessly.** Four to six projects at most, best first. The archive
    exists to show growth, not volume.
-4. **Honesty is the differentiator.** The average-marks origin story and the
-   absence of client work are stated plainly, never dressed up or invented around.
+4. **Honesty is the differentiator.** Weak spots and the absence of client work are
+   stated plainly, never dressed up or invented around.
 5. **Fast to comprehend, deep on demand.** Who/what/why in the first viewport;
-   depth lives one click away in case studies.
+   depth lives one click away, on the other pages and in the repos.
 
 ## Accessibility & Inclusion
 
-- Full keyboard operability and visible focus for all interactive elements,
-  including the React Flow diagram, which needs a non-pointer path to its content.
+- Full keyboard operability and visible focus for all interactive elements.
 - `prefers-reduced-motion` must disable scroll-driven motion, 3D animation and
   autoplaying video, leaving a complete static experience.
 - Real alt text on all imagery; decorative elements hidden from assistive tech.

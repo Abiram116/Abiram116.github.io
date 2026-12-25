@@ -1,8 +1,14 @@
 # Personal Portfolio — sreeabiram
 
-Static single-page portfolio deployed to GitHub Pages at `Abiram116.github.io`.
-No build step, no framework, no dependencies: `index.html` + `assets/css/style.css`
-+ `assets/js/script.js`. Serve locally with `./run_all.sh` (default port 8123).
+Static portfolio of four pages, deployed to GitHub Pages at `Abiram116.github.io`.
+Vite + vanilla TypeScript, with `three` and `lenis` as the only runtime
+dependencies. All content is plain HTML, so every page reads fine before (or
+without) any JavaScript.
+
+- `./run_all.sh` for the dev server (5173), `./run_all.sh --preview` for the real build (4173)
+- `npm run check` typechecks, `npm run eval:ask` scores the question box,
+  `npm run eval:search` scores its fallback search through the project docs
+- Pushing to `main` deploys through `.github/workflows/deploy.yml`
 
 Every change to this site must be checked against the design handbook below.
 
@@ -78,24 +84,158 @@ not a generic default. Match their vocabulary.
 
 Known deviations, kept here so they aren't rediscovered each session:
 
-- **No trust/social-proof section.** AWS certs and the LogIQids rank exist but sit
-  buried in Toolkit and Milestones instead of a dedicated proof block near the top.
-- **No photo of me.** "Off the clock" is rich on personality but has no face.
-- **No "why work with me"** section stating a point of view.
-- **No case studies.** Projects link straight to GitHub; Jignasa in particular
-  deserves a problem → process → outcome page.
-- **Project thumbnails are absent** — cards are text-only, no mockups.
-- **No résumé/CV download.**
-- **No Open Graph / Twitter card tags** — bare link previews on LinkedIn.
-- **Own domain** — currently `Abiram116.github.io`.
+- **No testimonials.** None exist. The strip under the hero (internships,
+  certifications, the LogIQids rank) carries the trust section. Never invent a quote.
+- **No separate case study pages.** Each project links to its code, and Jignasa to
+  its write-up. If one is ever written, Space Learn deserves it most.
+- **No résumé/CV download.** The one he has shows his phone number, so ask before
+  publishing it.
+- **Own domain:** currently `Abiram116.github.io`.
+
+### Lines that go out of date
+
+- Omaha Technologies: "until March 2027" is on Home, in `src/parts/end.html`, and in
+  `src/search/answers.ts` and `projects.ts`.
+- The AI page says "Checked on 25 December 2026". The chip export bill was waiting
+  for the president's signature, with a deadline of 1 January 2027.
+
+## The pages
+
+- **Home** (`index.html`): hero, experience, four projects, about, a door to the AI
+  page, contact. The hero shows his photo sharp, in front of the wall. A portrait made
+  of tiles was tried and rejected because his face wasn't clear.
+- **On AI** (`ai/index.html`): his view of where AI is going, told in 3D scenes. Every
+  fact links to its source and the opinions are his. Don't add a claim without a
+  source that was opened and read, and say so when something is an estimate.
+- **Ask** (`ask/index.html`): the question box.
+- **Play** (`play/index.html`): his games, and on computers the switches that slow the page down.
+- `src/parts/` holds the head, the menu bar and the closing section, shared by all four.
+  A small plugin in `vite.config.ts` puts them in: `<!-- part:end light=dusk -->`.
+
+He asked for the testing section to go, because Jignasa isn't that big an
+achievement. Keep test results to a line or two.
+
+## The wall
+
+One wall of small 3D tiles (about 20,000 on a laptop, 11,000 on a phone) sits
+behind every page, lit by one sun. A tile's brightness comes only from its tilt, so
+the wall can draw things: his shadow, a tissue scan, a forgetting curve, the globe,
+the AI scenes, search results, and a playable bit of Grave Dash.
+
+- `src/wall/` is the engine: `Wall.ts` (tiles, springs, camera, shadows),
+  `shaders.ts`, `light.ts` (time of day), `painters.ts` (flat pictures), `story.ts`
+  (the AI page's scenes and pictures, loaded only when a page needs them).
+- Tiles belong to the page, not the screen. Rows are recycled as you scroll, and
+  rows at rest cost nothing. Layout is read in `measure()` on resize, never while
+  scrolling.
+- With a mouse, Lenis scrolls and the canvas is fixed. With touch, the phone
+  scrolls natively and the canvas rides in the page (`.rides`), 200px taller than
+  the screen at each end.
+- `data-wall="name"` marks where on the page a painter draws, `data-light` sets
+  the hour for a section, `data-breeze` lets its tiles sway. `data-wide` marks what
+  phones skip: the wall doesn't draw it there and CSS hides it.
+- `src/main.ts` connects scrolling to the light, the camera and the painters.
+- Painters write numbers in `post` or draw with fills and text in `draw`. Never draw
+  another canvas onto the wall's: Chrome then moves it to the graphics card, and
+  reading it back costs about 7 ms on every frame, everywhere on the page.
+- Screens sit in `.mount` (one), `.mount-set` (a desktop window and two phones) or
+  `.mount-games`. Their rims and corners are part of the image files.
+- On Play, `Graves` in `painters.ts` is the skulls you can cut. `gravedash.mp4` is
+  the silent loop; `gravedash-trailer.mp4` (15 MB) loads only when someone asks for it.
+- The three switches in `#speed` really turn the optimisations off. They restore
+  themselves when the section leaves the screen; keep it that way.
+
+### 3D scenes (`.act`, `data-scene`)
+
+- Each scene has a heading, three steps of text and a picture, and comes in two
+  versions. **Pinned** (a mouse and some room): the page holds still while scrolling
+  builds the picture behind the words. **Simple** (phones, tablets, narrow windows,
+  reduced motion): the heading, one picture that plays once, then the words. The
+  query is in `src/util.ts` and `src/style.css`; change both.
+- `src/acts.ts` places the camera. A scene lists the points that must stay in view in
+  `shots()`, and the camera fits them into the space the words leave free. So a scene
+  can't cover the text on any screen; never position the camera by hand.
+- `f.put(...)` stands a loose block anywhere, for things that move freely. `stop` is
+  the moment the simple version freezes at. `prepare()` is for slow sums, done a few
+  milliseconds at a time while the page is quiet.
+- A scene never plays backwards on its way out. It keeps its last picture, leaves with
+  the page and sinks as one piece (`fade`), while the camera levels out. The picture
+  above a scene sinks before the camera leans in (`lead`, `wall.cover`), or it would
+  show behind the heading. He noticed both.
+- He once sent a screenshot of blocks covering a paragraph. After changing a scene,
+  look at it at several window sizes, not just one.
+
+### Phones are their own layout
+
+- `stacked` in `src/util.ts` and the matching query in `src/style.css` decide it.
+  Change them together.
+- He asked for phones to stay simple: no pinned scenes, fewer pictures, plain text.
+- Navigation is a dock at the bottom. Fingers brush the wall sideways, a tap makes a
+  ring, tilting the phone moves the light.
+- Nothing tilts or reflows on touch, and the name and email stay on one line.
+
+### Keeping it smooth
+
+Measured on a real GPU with a brand-new browser profile, because a first visit is
+the slow one, and on a phone layout with the processor slowed 4x. What cost frames,
+so it isn't reintroduced:
+
+- Large `box-shadow` blurs. Use the gradients and `public/media/shadow.webp`.
+- Rounding a screenshot in CSS. The corners are cut in the image files.
+- Starting a video mid-scroll. It waits until the page is at rest, and the Grave
+  Dash one also waits until the tiles have stopped.
+- Animating the nav underline.
+- Setting up the question box in one go. It is built in 4 ms slices.
+- The first time anything is drawn. `rehearse()` in `main.ts` and `warm()` in
+  `Wall.ts` draw each kind of thing once while the page loads: leaning screenshots,
+  a sheet's shadow, fading words, the big name, a loose block. A new kind of picture
+  probably belongs there too.
+- The page colour is set on the root element, not through a custom property that
+  every element inherits.
+
+### Scrolling and the keyboard
+
+- All smooth scrolling goes through `Scroller` in `main.ts`, never plain Lenis. Lenis
+  can creep towards a target of exactly half a pixel forever, and until it stops it
+  drags the page back from the scrollbar and the keyboard.
+- In a pinned scene only one step shows at a time. Tabbing to a link in a hidden step
+  scrolls to that step (`hidden()` in `acts.ts`), so a new scene works by keyboard too.
+
+## The question box
+
+No language model and no server. Everything it can say was written ahead of time in
+`src/search/`, and it picks the closest answer in the browser.
+
+- `answers.ts`: about him, about AI, and replies to jokes, insults and nonsense.
+- `projects.ts`: each project and job, one answer per kind of question.
+- `details.ts`: narrower questions about one project.
+- `skills.ts`: "do you know X?", always naming the project it can be checked in.
+- `brain.ts` does the matching: shared words, similar meaning (`engine.ts`), and what
+  was asked before, so "and the stack?" works. If nothing fits it quotes the project
+  docs, or says it doesn't know.
+- `public/search/` holds the word table and the project docs. Rebuild it with
+  `scripts/build_index.py` when those docs change. The script skips any paragraph with
+  a phone number or an email address in it; keep that.
+
+To add an answer, write what it says and several ways people would ask it, add two or
+three questions to `scripts/ask_eval.json`, and run `npm run eval:ask`. To see what it
+says: `npm run eval:ask -- say "your question"`. Answers are in his voice, so a new
+opinion or a fact that isn't on the site or in a repo needs his OK first. When he
+hasn't said something in public, the answer is that it isn't here.
 
 ## Conventions
 
-- Palette and type live in `:root` in `style.css`; reuse those custom properties
-  rather than hard-coding colours.
-- The sky → cobalt → coral tri-stripe is the recurring brand motif (top bar,
-  nav hover underline, feature-card top edge). Keep it consistent.
+- Palette and type live in `:root` in `src/style.css`; reuse those custom
+  properties rather than hard-coding colours. `--calm` is written by JavaScript
+  as the light changes.
+- The sun colour (`--sun`) is an accent for one thing at a time. Don't spread it.
+- No custom cursor and no preloader. Both were tried and rejected.
+- No scrollbar at the side. He asked for it to be hidden.
+- Space Learn is a two-person project. Retrieval and the evaluation suite are
+  Nandhitha's work; never present those results as Abiram's.
+- Grave Dash is made by two people. Always say so. Its repo is private, so don't link it.
+- Every number on the page must trace to a repo, his résumé or a linked source. If it can't, leave it out.
 - Preserve accessibility: real `alt` text, `aria-hidden` on decorative elements,
-  `:focus-visible` outlines, and the `prefers-reduced-motion` block that disables
-  every animation.
+  `:focus-visible` outlines, the `prefers-reduced-motion` block, and the
+  fallbacks for no WebGL (`.no-wall`) and no JavaScript.
 - Add explicit `width`/`height` to new images to avoid layout shift.

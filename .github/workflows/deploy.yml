@@ -42,10 +42,15 @@ jobs:
       # Catch an empty or broken build before it ever reaches Pages
       - name: Verify build output
         run: |
-          test -f dist/index.html || { echo "::error::dist/index.html missing"; exit 1; }
-          test -d dist/assets     || { echo "::error::dist/assets missing"; exit 1; }
-          grep -q '<div id="root">' dist/index.html \
-            || { echo "::error::index.html has no mount point"; exit 1; }
+          test -d dist/assets || { echo "::error::dist/assets missing"; exit 1; }
+          for page in index ai/index ask/index play/index; do
+            grep -q '<main id="top"' "dist/$page.html" \
+              || { echo "::error::$page.html is missing or empty"; exit 1; }
+            ! grep -q '<!-- part:' "dist/$page.html" \
+              || { echo "::error::$page.html is missing its header or footer"; exit 1; }
+          done
+          test -f dist/search/passages.bin && test -f dist/media/hero.webp \
+            || { echo "::error::search index or portrait missing"; exit 1; }
           echo "Build size: $(du -sh dist | cut -f1)"
 
       - uses: actions/configure-pages@v5
