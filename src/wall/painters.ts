@@ -259,7 +259,7 @@ const SKULL = [
  * they come apart one after another along the line. A while later they are back.
  */
 export class Graves implements Painter {
-  live = true;
+  live = true; readonly toy = true;
   private line: [number, number, number, number] | null = null;
   private aim = false; private at = -9; private shown = false; private f: Frame | null = null;
   private order: number[] = []; private seen = -1e9;

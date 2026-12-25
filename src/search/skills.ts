@@ -72,7 +72,7 @@ const HAVE: Skill[] = [
   yes('tauri', 'tauri|electron|desktop apps?', 'Yes. UpWise is built with Tauri, one codebase for Windows and Android.'),
   yes('kotlin', 'kotlin', 'Yes, for the Android parts of UpWise and for Sky Rush.'),
   yes('android', 'android|mobile apps?|mobile development|mobile app development|app development', 'Yes. UpWise runs on Android, and both of my games are for it.'),
-  yes('godot', 'godot|gdscript|game engines?', 'Yes. Two of us are making Grave Dash in Godot.'),
+  yes('godot', 'godot|gdscript|game engines?', 'Yes. I’m making Grave Dash in it.'),
   yes('testing', 'pytest|vitest|unit tests?|unit testing|testing|automated testing|tdd', 'Yes. Space Learn has 2,826 passing tests across the app and the API, in pytest and Vitest.', { shy: true }),
   yes('numpy', 'numpy', 'Yes, in Jignasa and Space Learn, around the embeddings.', { as: 'NumPy' }),
   yes('pandas', 'pandas', 'A little, in the script that scores Jignasa.', { as: 'pandas' }),

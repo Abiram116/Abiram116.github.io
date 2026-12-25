@@ -28,6 +28,8 @@ export interface Scene extends Painter {
   alone: boolean;
   /** how many tiles fit on the screen */
   tiles: number;
+  /** the size of the stage, in tiles */
+  wide: number; high: number;
   /** For each step, the points that have to stay in view. The camera goes as close as they allow. */
   shots(): Point[][];
   /** Which way the camera leans. `turn` is how far through the scene we are, 0..1. */
@@ -149,11 +151,11 @@ export class Act {
   hush = 0;
 
   constructor(readonly el: HTMLElement, readonly scene: Scene, private readonly wall: Wall) {
-    const add = (to: HTMLElement, className: string, at: 'after' | 'append') => { const d = Object.assign(document.createElement('div'), { className }); to[at](d); return d; };
     this.head = $('h2', el)!; this.steps = $$('.step', el); this.beats = beats(this.steps.length, !!scene.film); this.time = new Heavy(scene.film ? 7 : 11);
-    this.plot = add(this.head, 'plot', 'after'); this.plot.setAttribute('aria-hidden', 'true');
+    // it's in the page from the start: if the page only grew now, a reload would lose the reader's place
+    this.plot = $('.plot', el)!;
     // made now, because adding text in the middle of a scroll costs a layout
-    const pins = scene.words && add(this.plot, 'pins', 'append');
+    const pins = scene.words && this.plot.appendChild(Object.assign(document.createElement('div'), { className: 'pins' }));
     this.tags = (scene.words ?? []).map((html) => { const s = document.createElement('span'); s.innerHTML = html; pins!.append(s); return s; });
     wall.add(this.plot, scene);
   }
@@ -173,7 +175,7 @@ export class Act {
     // a narrow space gets its own, squarer arrangement of the same scene
     scene.small = (f.x1 - f.x0) / T < 90;
     scene.down = Math.round(((f.y0 + f.y1) / 2 - this.h / 2) / T);
-    scene.tiles = (W / T) * (V / T); scene.alone = simple;
+    scene.tiles = (W / T) * (V / T); scene.wide = W / T; scene.high = this.h / T; scene.alone = simple;
     if (!simple) return;
     // On a phone the later parts have photos, so the live picture only shows what the first words are about.
     this.stop = stacked.matches && !scene.film ? 1 : scene.stop;
@@ -200,11 +202,21 @@ export class Act {
   run(y: number, dt: number, V: number, simple: boolean): Pose | null {
     const n = this.steps.length;
     if (simple) {
-      const seen = (Math.min(this.top + this.h, y + V) - Math.max(this.top, y)) / Math.min(this.h, V), { stop } = this;
-      if (seen <= 0) { if (this.scene.phase) this.rest(); return null; }
-      const to = seen > 0.4 ? 1 : 0;
-      this.lead = still || Math.abs(to - this.lead) < 0.002 ? to : this.lead + (to - this.lead) * (1 - Math.exp(-dt * 4));
-      if (to) this.set(still ? stop : Math.min(stop, this.scene.phase + dt * 0.85));
+      const { stop } = this, end = this.top + this.h, seen = (Math.min(end, y + V) - Math.max(this.top, y)) / Math.min(this.h, V);
+      // In one column the words under a picture fill the whole screen, so the camera can change places where nobody sees it.
+      const alone = stacked.matches, below = this.top + this.h / 2 > y + V / 2;
+      if (seen <= 0 && !(alone && !below && end + 160 > y)) {
+        if (alone) this.lead = 0; else if (this.scene.phase) this.rest();
+        return null;
+      }
+      // Nobody watches a picture that is on its way off the top of the screen: it stops where it is and leaves like a photo.
+      // Coming back from there, it is simply there again. Somebody who jumps straight to it by a link still sees it play.
+      if (alone && !below && !this.lead && (seen < 0.6 || this.scene.phase)) { this.lead = 1; this.set(stop); }
+      else if (!alone || below || seen > 0.6) {
+        const to = seen > 0.4 ? 1 : 0;
+        this.lead = still || Math.abs(to - this.lead) < 0.002 ? to : this.lead + (to - this.lead) * (1 - Math.exp(-dt * 4));
+        if (to) this.set(still ? stop : Math.min(stop, this.scene.phase + dt * (this.scene.film ? 1.15 : 0.85)));
+      }
       return this.lead ? blend(FLAT, this.view, smooth(this.lead)) : null;
     }
     const to = (y - this.top) / (this.len || 1), into = (y - this.top) / V, out = (y - this.top - this.len) / V;
@@ -224,9 +236,9 @@ export class Act {
     return lean > 1e-4 ? blend(FLAT, pose, lean) : null;
   }
 
-  /** After each drawn frame: keep the labels on their places in the scene. */
+  /** After each drawn frame: keep the labels on their places in the scene. A scene that is out of sight has none: its tiles are part of another picture by then. */
   pin() {
-    const list = this.tags.length && this.scene.phase > 0 ? this.scene.labels!() : [];
+    const list = this.tags.length && this.scene.phase > 0 && this.lead > 0 ? this.scene.labels!() : [];
     this.tags.forEach((el, i) => {
       const l = list[i];
       el.classList.toggle('on', !!l?.on);

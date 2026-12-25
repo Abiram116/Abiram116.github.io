@@ -89,8 +89,8 @@ Real and verified:
   Source: the owner and his LinkedIn. What he works on there isn't public yet.
 - **Research intern, deep learning, IIIT-H iHUB DATA**, Hyderabad, August to October
   2025. PyTorch model for labelling tissue in hyperspectral images. Source: his résumé.
-- **Grave Dash** — one-thumb slasher for Android in Godot, built by two people, each
-  with their own AI coding agent (his is Claude Code). Not released. Private repo.
+- **Grave Dash** — one-thumb slasher for Android in Godot. All his own work,
+  with Claude Code as his coding agent. Not released. Private repo.
 - **Sky Rush** — his earlier flying game for Android, Kotlin and Filament. Archived.
 - He plays a lot of games on his laptop and calls himself a big vibe coder.
 - Archive (second-year): Image Colorization (autoencoder + U-Net, CUDA/RTX 4060),

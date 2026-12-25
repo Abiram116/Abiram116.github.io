@@ -167,12 +167,15 @@ async function raiseWall() {
     let before = 0;
     for (const a of acts) { a.measure(plain, before); before += a.len; }
     for (const x of hours) x.top = at(x.el).top;
-    for (const x of airs) { const r = at(x.el); x.top = r.top; x.end = r.top + r.h; }
+    // on a phone only the picture of a section is on the wall; its words are on paper, and nothing sways under them
+    for (const x of airs) { const r = at((narrow && $('.bay', x.el)) || x.el); x.top = r.top; x.end = r.top + r.h; }
     for (const x of targets) x.top = at(x.el).top;
     for (const x of mounts) { const r = at(x.el.parentElement!); x.top = r.top; x.h = r.h; }
     // A stage slides while it is pinned; on the wall it has one place. Pictures
     // marked data-wide are left out of the phone layout, so they get no place at all.
     wall.measure((pageY, el) => ((narrow && el.hasAttribute('data-wide')) || !el.getClientRects().length ? -1e9 : acts.find((a) => a.plot === el)?.place ?? toWall(pageY)));
+    // whatever is under these can't be seen, so the wall needn't draw it
+    if (rides) wall.paper = $$('.creds, .sheet, .words, .steps').map((el) => ({ w: el.getBoundingClientRect().width, ...at(el) })).filter((r) => r.h && r.w >= wall.size.W - 1).map((r) => [r.top, r.top + r.h] as [number, number]).sort((a, b) => a[0] - b[0]);
     count(Math.round((wall.size.W / wall.size.T) * (V / wall.size.T)));
     shown = ''; lastY = -1;
   };
@@ -191,6 +194,8 @@ async function raiseWall() {
       else if (top < to) { b = h; k = smooth(clamp((to - top) / V)); break; }
       else break;
     }
+    // Every new light means drawing the whole wall again. Most neighbours share an hour, and there it doesn't change at all; on a phone the rest goes in steps too small to see.
+    if (a === b) k = 0; else if (stacked.matches) k = Math.round(k * 36) / 36;
     const key = `${a}${b}${k.toFixed(3)}`;
     if (key === shown) return;
     shown = key;

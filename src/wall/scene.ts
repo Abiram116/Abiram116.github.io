@@ -49,7 +49,7 @@ export const room = (x0: number, y0: number, x1: number, y1: number, z: number):
 export abstract class Act3D implements Scene {
   readonly scene = true;
   abstract readonly stop: number; alone = false;
-  phase = 0; fade = 1; small = false; down = 0; tiles = 1;
+  phase = 0; fade = 1; small = false; down = 0; tiles = 1; wide = 180; high = 110;
   abstract shots(): Point[][];
   lean(turn: number, _phase: number) { return { pitch: this.steep, yaw: 0.24 - turn * 0.46 }; }
   /** a phone leaves a squarer space, so there the camera looks down more and the scenes are deeper */

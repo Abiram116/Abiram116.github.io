@@ -166,7 +166,9 @@ the AI scenes, search results, and a playable bit of Grave Dash.
   on Play uses that.
 - `src/acts.ts` places the camera. A scene lists the points that must stay in view in
   `shots()`, and the camera fits them into the space the words leave free. So a scene
-  can't cover the text on any screen; never position the camera by hand.
+  can't cover the text on any screen; never position the camera by hand. A scene that
+  needs its own size takes it from `wide` and `high`. The crowd once took it from the last
+  frame it had drawn, and on a phone's first visit there was none, so you saw its edges.
 - The camera follows the scroll with some weight (`Heavy`). Tied straight to it, the
   picture jumped with every notch of a mouse wheel, although no frame was late.
 - `f.put(...)` stands a loose block anywhere, for things that move freely. `stop` is
@@ -188,11 +190,24 @@ the AI scenes, search results, and a playable bit of Grave Dash.
   Change them together.
 - He asked for phones to stay simple: no pinned scenes, plain text. Then he missed the
   pictures, so the scenes a phone skips are there as photos (`part:photo`,
-  `public/media/ai/`). In a scene each photo holds still at the top while its words
-  scroll under it, in CSS alone. Elsewhere it has a caption that says what it shows.
+  `public/media/ai/`), with a caption where the words next to them don't explain them.
+- On the AI page every topic has the same order: its title in white on the wall, its
+  picture, then its words on paper (`.words`). The parts inside a scene do the same on
+  the paper: title, photo, words. Only a new topic gets a band of wall. He couldn't tell
+  topics apart before, and photos that stuck to the top and covered each other looked
+  weird to him, so they simply scroll now.
 - A picture only shows what the words next to it are about. He saw a finished scene
   above its explanation and asked how anyone was meant to understand it. So on phones
   the live picture stops after the first step, and the later steps have photos.
+- A picture plays while most of it is on the screen. On its way off the top it stops
+  where it is and leaves like a photo, and nothing is drawn for it. He asked who was meant
+  to watch a scene that was already leaving.
+- Under paper that covers the whole screen the wall sleeps, and its clock with it
+  (`wall.paper`, set in `measure()`). A new kind of full-width pale block belongs in that list.
+  Moving the canvas and drawing it always go together, or a fast flick shows an old picture.
+- The page must have its full height before any code runs, or a reload loses the reader's
+  place. So the space for a scene's picture (`.plot`) is in the HTML. The wall has
+  `overflow-anchor: none`, because Chrome once held on to it and every reload went to the top.
 - After changing a scene, retake its photos with `scripts/phone_photos.mjs`. The two of
   `#people` have 11,232 tiles, and `PHOTO` in `main.ts` works out the numbers from that.
 - Navigation is a dock at the bottom. Fingers brush the wall sideways, a tap makes a
@@ -204,7 +219,8 @@ the AI scenes, search results, and a playable bit of Grave Dash.
 Measured on a real GPU with a brand-new browser profile, because a first visit is
 the slow one, and on a phone layout with the processor slowed 4x. Late frames are only
 half of it: also check how evenly the camera moves with real wheel notches, and that a
-moving scene keeps moving at rest. What cost frames, so it isn't reintroduced:
+moving scene keeps moving at rest. Check that the page really scrolled, too: a test swipe
+once did nothing, and every number looked perfect. What cost frames, so it isn't reintroduced:
 
 - Large `box-shadow` blurs. Use the gradients and `public/media/shadow.webp`.
 - Rounding a screenshot in CSS. The corners are cut in the image files.
@@ -267,7 +283,8 @@ hasn't said something in public, the answer is that it isn't here.
 - No scrollbar at the side. He asked for it to be hidden.
 - Space Learn is a two-person project. Retrieval and the evaluation suite are
   Nandhitha's work; never present those results as Abiram's.
-- Grave Dash is made by two people. Always say so. Its repo is private, so don't link it.
+- Grave Dash is Abiram's own work. The site used to say two people made it; he corrected
+  that, and every commit is his. Its repo is private, so don't link it.
 - Every number on the page must trace to a repo, his résumé or a linked source. If it can't, leave it out.
 - Preserve accessibility: real `alt` text, `aria-hidden` on decorative elements,
   `:focus-visible` outlines, the `prefers-reduced-motion` block, and the

@@ -122,10 +122,10 @@ export const DETAILS: Record<string, Detail[]> = {
       say: 'It’s for Android. It isn’t out yet, so there’s no store page and no price.',
       ask: 'is it on ios|is it on iphone|is it on steam|is it on pc|which platforms is it on|is it an android game|is it free|how much will it cost|is there a release date|is it on the app store' },
     { id: 'hard', chip: 'How hard is Grave Dash?',
-      say: 'We have a bot for that question. It plays whole runs by itself, so we can see where people would keep dying. So far there are five chapters, five bosses and twelve trials.',
+      say: 'I made a bot for that question. It plays whole runs by itself, so I can see where people would keep dying. So far there are five chapters, five bosses and twelve trials.',
       ask: 'how hard is it|is it difficult to play|is it hard to play|how long is the game|how many levels|how many bosses|how many chapters|what is the bot|how does the bot play' },
     { id: 'who',
-      say: 'Two of us are making it, each with a coding agent. I haven’t written down who did which part.',
+      say: 'I’m making Grave Dash on my own. I haven’t written about how the art, the music or the story were made.',
       ask: 'who did the art|who made the art for it|who made the music|what art style is it|did ai make the art|who designed the characters|who wrote the story' },
   ],
   iiith: [

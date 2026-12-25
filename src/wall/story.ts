@@ -1,5 +1,6 @@
 import type { Point, Scene } from '../acts';
 import { Edge } from './edge';
+import { stacked } from '../util';
 import { clamp, each, ease, g, rand } from './painters';
 import { Act3D, ball, block, gaze, glow, low, mix, person, raise, room, span, tile } from './scene';
 import type { Frame, Painter } from './Wall';
@@ -219,16 +220,14 @@ class Escape extends Act3D {
 
 class People extends Act3D {
   readonly stop = 3;
-  private w = 180; private h = 110;
   shots() {
-    const w = this.w * (this.small ? 0.3 : 0.46), near = this.small ? 0.7 : 1, [a, b] = this.small ? [0.14, 0.14] : [0.2, 0.24];
-    return [[[-w, -this.h * a, 0], [w, -this.h * a, 0], [-w, this.h * b, 0], [w, this.h * b, 0]] as Point[], room(-30 * near, -13 * near, 30 * near, 14 * near, 5), room(-10, -5, 10, 8, 11.5)];
+    const w = this.wide * (this.small ? 0.3 : 0.46), h = this.high, near = this.small ? 0.7 : 1, [a, b] = this.small ? [0.14, 0.14] : [0.2, 0.24];
+    return [[[-w, -h * a, 0], [w, -h * a, 0], [-w, h * b, 0], [w, h * b, 0]] as Point[], room(-30 * near, -13 * near, 30 * near, 14 * near, 5), room(-10, -5, 10, 8, 11.5)];
   }
   lean(turn: number, p: number) { return { pitch: mix(mix(this.small ? 0.42 : 0.62, 0.86, span(p, 1.1, 1.9)), 1.12, span(p, 2.1, 3)), yaw: (this.small ? 0.2 : 0.3) - turn * (this.small ? 0.7 : 0.9) }; }
 
   post(f: Frame) {
     const p = this.phase, T = f.tile;
-    this.w = f.w; this.h = f.h;
     if (p <= 0) return;
     const w = Math.round(f.w), h = Math.round(f.h), X = Math.round(f.x), Y = Math.round(f.y), mx = w >> 1, my = (h >> 1) + Math.round(this.down);
     const each8 = 8.2e9 / this.tiles, pros = Math.round(2e7 / each8), far = Math.hypot(mx, h / 2), used = clamp(p), pro = span(p, 1.2, 1.9), one = span(p, 2.15, 2.7);
@@ -236,11 +235,11 @@ class People extends Act3D {
     // field runs on past the stage, so the camera never finds where it stops.
     for (let r = Math.max(0, Y - 60); r < f.rows; r++) for (let c = 0; c < f.cols; c++) {
       const x = c - X, y = r - Y, d = Math.hypot(x - mx, y - my) / far, i = r * f.cols + c;
-      // on its own the picture stops short of the heading above it
-      const k = ease(clamp(used * 1.9 - d * 0.9)) * (this.alone ? clamp((y - my + 21) / 9) : 1);
-      if (k <= 0) continue;
-      const has = rand(x * 3.7 + y * 101.3) < 0.18;
-      f.lum[i] = low(mix(0.5, has ? 0.9 : 0.36, k));
+      // on its own the picture has a heading above it, and thins out towards it: a crowd that just stops looks cut off
+      const k = ease(clamp(used * 1.9 - d * 0.9)), thick = this.alone ? ease(clamp((y - my + 27) / 21)) : 1;
+      if (k <= 0 || thick <= 0) continue;
+      const has = rand(x * 3.7 + y * 101.3) < 0.18 * thick;
+      f.lum[i] = low(mix(0.5, has ? mix(0.7, 0.9, thick) : mix(0.5, 0.36, thick), k));
       if (has) { f.lift[i] = T * 0.9 * k; f.tint[i] = -k * mix(0.75, 0.3, Math.max(pro * 0.7, one)); }
     }
     // about twenty million use it for work: a spiral of tiles in the middle
@@ -373,8 +372,8 @@ class Fork extends Act3D {
 // Pictures on the upright wall
 // ---------------------------------------------------------------------------
 
-/** How much of a slot's height a picture may fill, in tiles. The caption has the rest. */
-const free = (f: Frame) => f.h - (f.w < 90 ? 17 : 11);
+/** How much of a slot's height a picture may fill, in tiles. The caption has the rest, except on phones, where it's under the picture. */
+const free = (f: Frame) => f.h - (stacked.matches ? 3 : f.w < 90 ? 17 : 11);
 
 /** The orb: a ball of tiles that turns by itself, and a little towards whoever is reading. */
 function mind(): Painter {
@@ -429,7 +428,7 @@ const helix: Painter = {
 const wedding: Painter = {
   live: true,
   post(f) {
-    const h = free(f), s = Math.min(f.w, h), size = Math.max(3, s * 0.056), R = s / 2 - size * 1.25, X = f.x + f.w / 2, Y = f.y + h / 2 + 1, age = f.age;
+    const h = free(f), s = Math.min(f.w, h), size = Math.max(3, s * 0.056), R = s / 2 - size * 1.25, X = f.x + f.w / 2, Y = f.y + h / 2 + 1, age = f.age * (stacked.matches ? 1.8 : 1); // a thumb doesn't wait six seconds for the small one
     for (let n = 0; n < 17; n++) {
       // they pair up: neighbours lean together, all but one, who leads
       const k = ease(clamp(age * 1.1 - n * 0.11)), pair = span(age, 3, 5), side = n === 16 ? 0 : n % 2 ? -1 : 1;

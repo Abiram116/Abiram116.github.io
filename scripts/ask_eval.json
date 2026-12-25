@@ -132,6 +132,8 @@
   ["does space learn use pgvector", "^uses:spacelearn:pgvector$"],
   ["does jignasa use mongodb", "^lacks:jignasa:mongodb$"],
   ["who made grave dash", "^gravedash:role$"],
+  ["did you make grave dash alone", "^gravedash:role$|^gamepartner$"],
+  ["what kind of games do you play", "^plays$"],
   ["where can i play grave dash?", "^gravedash:users$"],
   ["what is sky rush made with", "^skyrush:stack$"],
   ["what do you do at omaha?", "^omaha:(role|what)$"],

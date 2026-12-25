@@ -45,6 +45,8 @@ export interface Painter {
   live?: boolean | number;
   /** tiles hold still until a wave crosses the slot the first time it is seen */
   reveal?: boolean;
+  /** people play with this one, so it never waits for more of it to show */
+  toy?: boolean;
   /** stands up from the wall while the camera leans; may use loose blocks */
   scene?: boolean;
   /** scenes only: 1 is all there, 0 is sunk into the wall */
@@ -58,7 +60,8 @@ export interface Pose { pitch: number; yaw: number; dist: number; tx: number; ty
 export const REST: Pose = { pitch: 0, yaw: 0, dist: 1, tx: 0, ty: 0, tz: 0 };
 
 /** A painter and its place on the wall, in wall px (page px with any pinned stretch taken out). */
-interface Slot { el: Element; painter: Painter; x: number; y: number; w: number; h: number; born: number; seen: boolean }
+/** `lost`: seconds it spent waiting, too far off the screen to be worth moving */
+interface Slot { el: Element; painter: Painter; x: number; y: number; w: number; h: number; born: number; seen: boolean; lost: number }
 
 const DARK = 0.74;
 const LIT = 0.84;
@@ -120,6 +123,12 @@ export class Wall {
   private breeze = 0; breezeT = 0;
   /** How much of the picture at this wall px may show. A leaning camera would otherwise find the one above a scene behind its words. */
   cover?: (y: number) => number;
+  /** On a phone: the stretches of the page that paper covers from edge to edge, in wall px, top to bottom. */
+  paper: [number, number][] = [];
+  /** where on the screen the wall shows, in wall px, with a little to spare at both ends; nothing does when `from` isn't above `to` */
+  private open = { from: -1e9, to: 1e9 };
+  /** how fast the page went a moment ago, in wall px a frame */
+  private rush = 0;
   private dirty = true; private wake = 2; private sunDirty = true; private uploadAll = true;
   private lo = 1e9; private hi = -1;
   /** a scene on the screen moves objects of its own; ms since the last drawn frame */
@@ -173,7 +182,7 @@ export class Wall {
   }
 
   add(el: Element | null, painter: Painter) {
-    if (el) this.slots.push({ el, painter, x: 0, y: 0, w: 0, h: 0, born: -1, seen: false });
+    if (el) this.slots.push({ el, painter, x: 0, y: 0, w: 0, h: 0, born: -1, seen: false, lost: 0 });
     if (painter.scene && !this.looseGeo) this.makeLoose();
     if (!painter.build) return;
     // only a page that needs it pays for a wall that can sag
@@ -279,7 +288,7 @@ export class Wall {
 
   /** A hand brushing across the tiles. */
   brush(x: number, y: number, dx: number, dy: number, R = 7) {
-    if (this.still) return;
+    if (this.still || this.asleep) return;
     const c0 = this.col(x), r0 = this.row(this.local(y));
     const speed = Math.min(Math.sqrt(dx * dx + dy * dy), 60);
     if (speed < 0.5) return;
@@ -294,7 +303,7 @@ export class Wall {
   }
 
   ring(x: number, y: number, power = 1) {
-    if (this.still) return;
+    if (this.still || this.asleep) return;
     this.rings.push({ x: this.col(x), y: this.row(this.local(y)), r: 0, power });
     if (this.rings.length > 4) this.rings.shift();
   }
@@ -480,10 +489,14 @@ export class Wall {
     const raw = this.last ? now - this.last : 16.7;
     this.last = now;
     if (raw < 400) push(this.frames, raw);
-    const dt = Math.min(raw, 40) / 1000;
-    this.t += dt;
     const v = y - this.y;
     this.y = y;
+    // Nobody sees the wall under the paper. There it waits, and its clock with it. It wakes up a little before some of it shows.
+    this.rush = Math.max(this.rush * 0.92, Math.min(Math.abs(v), 120));
+    this.peek();
+    if (this.asleep) return;
+    const dt = Math.min(raw, 40) / 1000;
+    this.t += dt;
 
     // re-place the canvas: every scrolled px when it is fixed to the screen, only
     // when the spare edge is running out when it travels with the page
@@ -492,7 +505,7 @@ export class Wall {
     const drift = Math.abs(y - this.over - this.off);
     if (!this.placed || this.leave !== this.oy || (this.over ? drift > this.over * 0.4 : drift > 0.01)) paint = this.place(y - this.over + ahead);
 
-    if (this.look()) paint = true;
+    if (this.look(dt)) paint = true;
     // The graphics card moves a scene's own objects, so there is something new to draw although no tile has changed.
     // While the page rests, 60 to 90 times a second is plenty for that, also on a faster screen.
     if (this.alive && (this.since += raw) > 9.2) this.dirty = true;
@@ -505,8 +518,21 @@ export class Wall {
     push(this.work, performance.now() - start);
   }
 
+  /** Paper covers the whole screen and some more. */
+  private get asleep() { return this.placed && this.open.from >= this.open.to; }
+
+  /** What the paper on a phone leaves uncovered. The browser scrolls ahead of us, the further the faster, so it looks past the edges of the screen. */
+  private peek() {
+    if (!this.over) return;
+    const ahead = 120 + this.rush * 8;
+    let from = this.y - ahead, to = this.y + this.V + ahead;
+    for (const [a, b] of this.paper) if (a <= from && b > from) from = b;
+    for (let i = this.paper.length - 1; i >= 0; i--) { const [a, b] = this.paper[i]; if (b >= to && a < to) to = a; }
+    this.open = { from, to };
+  }
+
   /** Which slots are showing, and whether any of them is still animating. */
-  private look() {
+  private look(dt = 0) {
     let live = false;
     this.alive = false;
     const from = this.off - this.oy * this.T, to = this.off + (this.rows - this.oy) * this.T;
@@ -514,14 +540,15 @@ export class Wall {
       const was = s.seen;
       s.seen = s.w > 0 && s.y + s.h > from && s.y < to && this.depth(s) > 0;
       if (s.seen !== was) { this.wake = 2; if (was) s.painter.gone?.(); }
+      const p = s.painter, shown = (Math.min(s.y + s.h, this.y + this.V) - Math.max(s.y, this.y)) / Math.min(s.h, this.V);
+      // On a phone a picture waits while most of it is off the screen, and later goes on from the same moment.
+      const waits = this.over > 0 && shown < 0.5 && !p.toy;
+      if (waits && s.born >= 0) s.lost += dt;
       if (!s.seen) continue;
-      if (s.born < 0) {
-        const shown = Math.min(s.y + s.h, this.y + this.V) - Math.max(s.y, this.y);
-        if (shown > Math.min(s.h, this.V) * 0.24) { s.born = this.t; live = true; }
-      }
-      const p = s.painter, age = this.t - s.born;
+      if (s.born < 0 && shown > 0.24) { s.born = this.t; live = true; }
       // an animation nobody can see doesn't run
-      if (this.still || s.born < 0 || s.y + s.h < this.y - 20 || s.y > this.y + this.V + 20) continue;
+      if (this.still || waits || s.born < 0 || shown < -20 / this.V) continue;
+      const age = this.t - s.lost - s.born;
       if (p.live === true || (typeof p.live === 'number' && age < p.live) || (p.reveal && age < 1.6)) {
         live = true;
         if (p.build) this.alive = true;
@@ -546,13 +573,13 @@ export class Wall {
   private frame(s: Slot): Frame {
     return {
       ctx: this.ctx, x: this.col(s.x), y: (s.y - this.base * this.T) / this.T + this.oy, w: s.w / this.T, h: s.h / this.T,
-      t: this.still ? 9 : this.t, age: this.still ? 9 : s.born < 0 ? 0 : this.t - s.born,
+      t: this.still ? 9 : this.t - s.lost, age: this.still ? 9 : s.born < 0 ? 0 : this.t - s.lost - s.born,
       cols: this.cols, rows: this.rows, tile: this.T, lum: this.lum2, lift: this.lift2, tint: this.tint2, put: this.put,
     };
   }
 
   private paint() {
-    const { ctx, cols, rows, lum2, lift2, tint2, lum, liftT, tintT, ang, angV, lft, lftV, tnt, hold, stiff, fresh } = this;
+    const { ctx, cols, rows, lum2, lift2, tint2, lum, liftT, tintT, ang, angV, lft, lftV, tnt, hold, stiff, fresh } = this, out = this.state.array as Float32Array;
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = 'rgb(128,128,128)';
     ctx.fillRect(0, 0, cols, rows);
@@ -599,12 +626,14 @@ export class Wall {
       this.awake[r] = 1;
       if (fresh[r]) {
         const held = this.t < this.holdUntil, from = (this.base - this.oy + r) * 1013;
-        for (let i = a; i < b; i++) {
-          ang[i] = held ? 0 : angle(lum[i]); lft[i] = held ? 0 : liftT[i]; tnt[i] = tintT[i]; angV[i] = lftV[i] = 0;
+        for (let i = a, o = (rows - 1 - r) * cols * 3; i < b; i++, o += 3) {
+          out[o] = ang[i] = held ? 0 : angle(lum[i]); out[o + 1] = lft[i] = held ? 0 : liftT[i]; out[o + 2] = tnt[i] = tintT[i]; angV[i] = lftV[i] = 0;
           if (!held) hold[i] = 0;
           stiff[i] = DICE[(from + i - a) & 4095];
         }
-        fresh[r] = 0;
+        // it's where it should be already, so there is nothing to work out
+        if (!held) this.awake[r] = 0;
+        fresh[r] = 0; this.uploadAll = this.dirty = true;
       }
     }
   }
@@ -653,7 +682,10 @@ export class Wall {
     const holding = this.t < this.holdUntil + 0.05, all = !this.opt.sleep;
     const subs = dt > 0.0105 ? 2 : 1, h = dt / subs, ease = Math.min(1, dt * 9);
     let any = false, moving = 0;
-    for (let r = 0; r < rows; r++) {
+    // with the camera straight on, a row out of sight can wait its turn; a leaning camera sees further
+    const flat = this.over > 0 && this.pose.pitch < 0.01, row = (y: number) => (y - this.off) / this.T + this.oy;
+    const r0 = flat ? Math.max(0, Math.floor(row(this.open.from))) : 0, r1 = flat ? Math.min(rows, Math.ceil(row(this.open.to))) : rows;
+    for (let r = r0; r < r1; r++) {
       if (!awake[r] && !holding && !all) continue;
       let busy = false;
       for (let i = r * cols, e = i + cols, o = (rows - 1 - r) * cols * 3; i < e; i++, o += 3) {
@@ -795,6 +827,7 @@ export class Wall {
   /** Run the physics to rest and draw one frame. Used by screenshots. */
   settle(y: number, seconds = 2) {
     this.y = y;
+    this.open = { from: -1e9, to: 1e9 };
     this.place(y - this.over);
     this.t = Math.max(this.t, this.holdUntil + 1);
     this.look();

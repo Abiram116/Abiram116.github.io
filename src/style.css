@@ -39,7 +39,8 @@ b { font-weight: 650; }
 .skip { position: fixed; left: var(--edge); top: -100px; z-index: 20; background: var(--sheet); color: var(--ink); padding: 12px 18px; }
 .skip:focus { top: 14px; }
 
-#wall-box { position: fixed; inset: 0; z-index: -1; height: 100vh; height: 100lvh; pointer-events: none; }
+/* overflow-anchor: the browser keeps something on the page in place while the rest loads. When it picked the wall, a reload on a phone went back to the top. */
+#wall-box { position: fixed; inset: 0; z-index: -1; height: 100vh; height: 100lvh; pointer-events: none; overflow-anchor: none; }
 #wall { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; }
 /* native scrolling: the canvas lives in the page, 200px taller than the screen at each end, and is moved along in jumps */
 .rides #wall-box { position: absolute; inset: 0; height: auto; overflow: clip; }
@@ -108,7 +109,7 @@ h1 span:nth-child(2) i { animation-delay: .07s; } h1 span:nth-child(3) i { anima
 .sheet::after { content: ''; position: absolute; pointer-events: none; }
 .sheet::after { left: 100%; top: 0; bottom: 0; width: 74px; background: linear-gradient(90deg, rgb(6 26 50 / .42), rgb(6 26 50 / .17) 34%, rgb(6 26 50 / .05) 68%, transparent); }
 .project-flip .sheet::after { left: auto; right: 100%; transform: scaleX(-1); }
-.sheet > * { max-width: 33em; }
+.sheet > *, .words > * { max-width: 33em; }
 .sheet p + p { margin-top: 1em; }
 .sheet h1, .sheet h2, .sheet h3 { font-size: clamp(2.3rem, 4.5vw, 4.6rem); margin-bottom: .45em; }
 .sheet .lead { font-size: clamp(1.25rem, 1.6vw, 1.55rem); line-height: 1.32; font-weight: 500; text-wrap: pretty; }
@@ -182,6 +183,8 @@ h1 span:nth-child(2) i { animation-delay: .07s; } h1 span:nth-child(3) i { anima
 .pinned-only { display: none; }
 /* photos of the 3D scenes. Phones show them; everyone else sees the real thing */
 .photo, .photo-note { display: none; }
+/* only phones need the words of a chapter apart from its title */
+.words { display: contents; }
 .pins { position: absolute; inset: 0; pointer-events: none; }
 .pins span { position: absolute; left: 0; top: 0; font-size: clamp(.78rem, .95vw, .95rem); line-height: 1.25; text-align: center; white-space: nowrap; opacity: 0; transition: opacity .4s; will-change: transform; }
 .pins span.on { opacity: 1; }
@@ -305,7 +308,8 @@ h1 span:nth-child(2) i { animation-delay: .07s; } h1 span:nth-child(3) i { anima
 /* a line somebody said, and a line that is his own view */
 .say { font-family: var(--display); font-size: clamp(1.15rem, 1.5vw, 1.45rem); line-height: 1.22; padding: .5em 0; text-wrap: balance; }
 .sheet .mine { margin-top: 1.4em; padding-top: 1.3em; border-top: 3px solid var(--ink); font-weight: 500; }
-.sheet h2 + .kit { margin-top: .4em; }
+.sheet .photo-note + p { margin-top: 0; }
+.photo-note + .kit { margin-top: .4em; }
 
 /* ---- contact ---- */
 .contact { position: relative; min-height: max(100vh, 640px); min-height: max(100svh, 640px); padding: clamp(88px, 12vh, 150px) var(--edge) 22px; display: flex; flex-direction: column; }
@@ -399,7 +403,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4p
   .project, .project-flip { display: flex; flex-direction: column; min-height: 0; }
   .project-flip .sheet { order: 0; }
   .sheet { padding: 72px var(--edge) 52px; }
-  .sheet > * { max-width: 36em; }
+  .sheet > *, .words > * { max-width: 36em; }
   .sheet h1, .sheet h2, .sheet h3 { font-size: clamp(2.3rem, 11vw, 3.6rem); }
   .bay { display: flex; flex-direction: column; justify-content: center; gap: 26px; padding: 56px var(--edge); }
   .bay-note { position: static; }
@@ -415,21 +419,26 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4p
   .facts div { grid-template-columns: 6.2em 1fr; gap: .8em; }
   .kit div { grid-template-columns: 1fr; gap: .1em; }
 
-  .act-copy { padding-top: 60px; }
-  .act h2 { font-size: clamp(2.1rem, 10vw, 3.6rem); }
+  /* Every topic opens the same way: its title in white on the wall, its picture right under it, then its
+     words on paper. Only a new topic gets a band of wall, so it's always clear where one ends. */
+  .act-copy, .chapter { padding-top: 78px; }
+  .act h2, .chapter .sheet h2 { font-size: clamp(2.1rem, 10vw, 3.6rem); max-width: 9.4em; }
+  .chapter .sheet { display: contents; }
+  .chapter .sheet h2 { order: -2; margin: 0 var(--edge) 34px; color: #fff; }
+  .sheet > .words { position: relative; display: block; max-width: none; background: var(--sheet); padding: 34px var(--edge) 52px; }
+  .words::after { content: ''; position: absolute; inset: 100% 0 auto; height: 34px; pointer-events: none; background: linear-gradient(180deg, rgb(6 26 50 / .34), transparent); }
   .step h3 { font-size: 1.4rem; }
+  .step > :is(h3, p) { max-width: 36em; }
+  .words > .photo { max-width: none; }
 
-  /* Each part of a scene after the first has its own photo of it. The photo holds still at the top
-     of the screen while its words go by under it, and the next one slides over it like a card.
-     The steps have no box of their own, or a photo would leave together with its words. */
-  .steps, .one-take .steps { display: block; padding-block: 40px 48px; }
-  .step { display: contents; }
+  /* The later parts of a scene follow the same order on the paper: title, photo, words. The photos scroll like
+     everything else. They used to stick to the top and slide over each other, and nobody could tell whose they were. */
+  .steps, .one-take .steps { display: block; padding-block: 40px 52px; }
+  .step + .step { margin-top: 48px; padding-top: 44px; border-top: 1.5px solid var(--rule); }
   .pinned-only { display: inline; }
-  .photo { display: block; position: relative; margin-inline: calc(-1 * var(--edge)); }
+  .photo { display: block; }
   .photo img { display: block; width: 100%; height: auto; max-height: 40svh; object-fit: cover; }
-  .step .photo { position: sticky; top: 0; z-index: 1; margin-block: 44px 34px; }
-  .photo::after { content: ''; position: absolute; inset: 100% 0 auto; height: 22px; pointer-events: none; background: linear-gradient(180deg, rgb(6 26 50 / .3), transparent); }
-  .step .photo::before { content: ''; position: absolute; inset: auto 0 100%; height: 20px; pointer-events: none; background: linear-gradient(0deg, rgb(6 26 50 / .36), transparent); }
+  .step .photo { margin-block: 18px 20px; }
 
   /* The question box needs no picture here. The switches that slow the page down are for big screens too. */
   .ask .bay { display: none; }
@@ -453,13 +462,10 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4p
   .chapters { grid-row: 3; display: grid; grid-template-columns: 1fr 1fr; margin-top: 34px; }
   .chapters a { padding: 8px 0; }
   .chapter { min-height: 0; }
-  .chapter .sheet { padding-block: 60px 44px; }
-  .chapter .sheet > .photo { max-width: none; margin-block: -60px 0; }
-  .photo + h2 { margin-top: 40px; }
-  .photo-note { display: block; margin: 16px 0 26px; color: var(--ink-soft); font-size: .92rem; line-height: 1.4; }
-  .chapter .bay { min-height: 108vw; justify-content: flex-end; align-items: flex-start; padding-block: 20px; }
-  /* two pale sheets never touch: a photo keeps them apart, or else a strip of wall */
-  .act + .chapter:not(:has(.photo)) { margin-top: 44px; }
+  .photo-note { display: block; margin: 0 0 24px; color: var(--ink-soft); font-size: .92rem; line-height: 1.4; }
+  .photo + .photo-note { margin-top: 12px; }
+  .chapter .bay { order: -1; min-height: 98vw; }
+  .chapter .bay-note { display: none; }
   .src a { padding: 9px 0; }
 
   .teaser { min-height: 0; padding: 84px var(--edge) 64px; }
@@ -468,6 +474,8 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4p
   .teaser-orb { position: relative; inset: auto; order: -1; height: 84vw; max-height: 560px; margin-bottom: 20px; }
 
   .contact { min-height: 100svh; padding: 92px var(--edge) calc(84px + env(safe-area-inset-bottom)); }
+  /* on these two pages the last topic is on the wall as well, so a line keeps them apart */
+  :is(.teaser, .games) ~ .contact::before { content: ''; position: absolute; inset: 0 var(--edge) auto; height: 1.5px; background: rgb(255 255 255 / .34); }
   .contact h2 { font-size: clamp(2.1rem, 10vw, 4rem); }
   .contact-actions { display: grid; justify-items: start; gap: 0; margin-top: 1.4em; }
   .contact-actions .btn { font-size: min(1.15rem, calc((100vw - 2 * var(--edge) - 36px) / 15.5)); padding: 18px; white-space: nowrap; }
@@ -501,3 +509,6 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4p
 /* No JavaScript, or a browser that can't draw the wall: main.ts takes .js away then. */
 html:not(.js) :is(.plot, .bay-note, .story-orb, .teaser-orb, #speed) { display: none; }
 html:not(.js) .act h2 { padding-bottom: 44px; }
+@media (max-width: 640px), (max-width: 900px) and (orientation: portrait) {
+  html:not(.js) .chapter :is(.bay, .words > .photo-note:first-child) { display: none; }
+}
