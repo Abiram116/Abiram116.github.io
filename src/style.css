@@ -148,11 +148,14 @@ h1 span:nth-child(2) i { animation-delay: .07s; } h1 span:nth-child(3) i { anima
 .plot { position: relative; height: clamp(260px, 56vh, 92vw); height: clamp(260px, 56svh, 92vw); }
 .steps { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px 48px; padding: 46px var(--edge) 50px; background: var(--sheet); color: var(--ink); }
 .steps::after { content: ''; position: absolute; inset: 100% 0 auto; height: 34px; pointer-events: none; background: linear-gradient(180deg, rgb(6 26 50 / .34), transparent); }
+.one-take .steps { grid-template-columns: repeat(6, 1fr); }
+.one-take .step { grid-column: span 2; }
+.one-take .step:nth-child(n + 4) { grid-column: span 3; }
 .step h3 { font-size: clamp(1.25rem, 1.75vw, 1.75rem); line-height: 1.1; margin-bottom: .55em; }
 .step p { text-wrap: pretty; }
 /* With a mouse and some room it is pinned: the camera drops to the wall, and
    scrolling builds the picture behind the words. util.ts has the same query. */
-@media (min-width: 901px) and (pointer: fine) and (prefers-reduced-motion: no-preference), (min-width: 641px) and (orientation: landscape) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 901px) and (min-height: 480px) and (pointer: fine) and (prefers-reduced-motion: no-preference), (min-width: 641px) and (min-height: 480px) and (orientation: landscape) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .js .act { height: 330vh; }
   .js .act-stage { position: sticky; top: 0; height: 100vh; overflow: clip; }
   .js .act-copy { padding: clamp(92px, 13vh, 150px) var(--edge) 0; display: grid; grid-template-columns: 1fr minmax(320px, 34em); gap: 0 6vw; }
@@ -165,8 +168,20 @@ h1 span:nth-child(2) i { animation-delay: .07s; } h1 span:nth-child(3) i { anima
   .js .step:not(.on) { opacity: 0; pointer-events: none; transform: translateY(14px); transition: opacity .14s, transform 0s .14s; }
   /* where tiles stand behind the words too, they fade out first */
   .js #people .act-stage::before { content: ''; z-index: -1; position: absolute; inset: 0 0 52%; background: linear-gradient(var(--calm) 42%, transparent); }
+  /* a film: one long shot of five steps. The words keep to the left and the picture has the rest */
+  .js .one-take { height: 560vh; }
+  .js .one-take .act-copy { height: 100%; grid-template: auto 1fr / minmax(320px, min(31em, 41vw)); padding-bottom: clamp(36px, 8vh, 90px); }
+  .js .one-take .step { grid-area: 2 / 1; align-self: end; }
+  .js .one-take h3 { font-size: clamp(1.5rem, min(2.5vw, 4.6vh), 2.9rem); line-height: 1.04; }
+  .js .one-take .act-stage::before { content: ''; z-index: -1; position: absolute; inset: 0 40% 0 0; background: linear-gradient(90deg, var(--calm) 30%, transparent); }
+}
+/* in a small window its heading takes one line, which leaves the words the height they need */
+@media (max-width: 1000px) and (pointer: fine) and (orientation: landscape), (max-height: 590px) and (pointer: fine) and (min-width: 641px) {
+  .js .one-take h2 { max-width: none; width: max-content; font-size: clamp(1.6rem, min(3.4vw, 6vh), 2.4rem); }
 }
 .pinned-only { display: none; }
+/* photos of the 3D scenes. Phones show them; everyone else sees the real thing */
+.photo, .photo-note { display: none; }
 .pins { position: absolute; inset: 0; pointer-events: none; }
 .pins span { position: absolute; left: 0; top: 0; font-size: clamp(.78rem, .95vw, .95rem); line-height: 1.25; text-align: center; white-space: nowrap; opacity: 0; transition: opacity .4s; will-change: transform; }
 .pins span.on { opacity: 1; }
@@ -181,7 +196,10 @@ h1 span:nth-child(2) i { animation-delay: .07s; } h1 span:nth-child(3) i { anima
 .rehearsal .sheet::after { inset: 0; width: 6px; height: auto; }
 .rehearsal .mount-set { display: block; }
 .rehearsal .phone { margin: 0 !important; }
-.rehearsal i { position: absolute; left: 10px; bottom: 0; font-size: 6px; will-change: transform; }
+/* two half-faded letters in the colour of the page: one exactly on a pixel, one between two */
+.rehearsal i { position: absolute; left: 10px; top: 0; font-size: 6px; line-height: 10px; color: var(--calm); opacity: .5; will-change: transform, opacity; }
+.rehearsal i + i { left: 20px; transform: translateY(.5px); }
+.rehearsal > img { position: absolute; left: 0; top: 0; width: 6px; height: 6px; object-fit: none; }
 .rehearsal .mount::before, .rehearsal .pane::before, .rehearsal .phone::before { inset: -2px; border-width: 2px; }
 
 /* ---- speed: three switches that really are switches ---- */
@@ -399,9 +417,19 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4p
 
   .act-copy { padding-top: 60px; }
   .act h2 { font-size: clamp(2.1rem, 10vw, 3.6rem); }
-  .steps { grid-template-columns: 100%; gap: 0; padding-block: 40px 44px; }
-  .step + .step { margin-top: 26px; padding-top: 26px; border-top: 1.5px solid var(--rule); }
   .step h3 { font-size: 1.4rem; }
+
+  /* Each part of a scene after the first has its own photo of it. The photo holds still at the top
+     of the screen while its words go by under it, and the next one slides over it like a card.
+     The steps have no box of their own, or a photo would leave together with its words. */
+  .steps, .one-take .steps { display: block; padding-block: 40px 48px; }
+  .step { display: contents; }
+  .pinned-only { display: inline; }
+  .photo { display: block; position: relative; margin-inline: calc(-1 * var(--edge)); }
+  .photo img { display: block; width: 100%; height: auto; max-height: 40svh; object-fit: cover; }
+  .step .photo { position: sticky; top: 0; z-index: 1; margin-block: 44px 34px; }
+  .photo::after { content: ''; position: absolute; inset: 100% 0 auto; height: 22px; pointer-events: none; background: linear-gradient(180deg, rgb(6 26 50 / .3), transparent); }
+  .step .photo::before { content: ''; position: absolute; inset: auto 0 100%; height: 20px; pointer-events: none; background: linear-gradient(0deg, rgb(6 26 50 / .36), transparent); }
 
   /* The question box needs no picture here. The switches that slow the page down are for big screens too. */
   .ask .bay { display: none; }
@@ -426,9 +454,12 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4p
   .chapters a { padding: 8px 0; }
   .chapter { min-height: 0; }
   .chapter .sheet { padding-block: 60px 44px; }
+  .chapter .sheet > .photo { max-width: none; margin-block: -60px 0; }
+  .photo + h2 { margin-top: 40px; }
+  .photo-note { display: block; margin: 16px 0 26px; color: var(--ink-soft); font-size: .92rem; line-height: 1.4; }
   .chapter .bay { min-height: 108vw; justify-content: flex-end; align-items: flex-start; padding-block: 20px; }
-  /* one sheet after another: a strip of wall keeps them apart */
-  .chapter + .chapter { margin-top: 40px; }
+  /* two pale sheets never touch: a photo keeps them apart, or else a strip of wall */
+  .act + .chapter:not(:has(.photo)) { margin-top: 44px; }
   .src a { padding: 9px 0; }
 
   .teaser { min-height: 0; padding: 84px var(--edge) 64px; }

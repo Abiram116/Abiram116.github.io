@@ -34,8 +34,9 @@ export function setupAsk(hooks: Hooks) {
 
   const load = () =>
     (brain ??= (async () => {
-      const get = async (f: string) => {
-        const r = await fetch(`/search/${f}`);
+      // a connection that has died shouldn't keep anyone waiting: after a minute, say so and let them try again
+      const signal = AbortSignal.timeout?.(60_000), get = async (f: string) => {
+        const r = await fetch(`/search/${f}`, { signal });
         if (!r.ok) throw new Error(`${f}: ${r.status}`);
         return r;
       };

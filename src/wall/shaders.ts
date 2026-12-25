@@ -50,8 +50,32 @@ vec3 place(vec3 p, out vec3 n) {
 }
 #endif`;
 
+/** The wall as a sheet with something heavy on it. Only pages with a scene that needs it compile this. */
+const SAG = /* glsl */ `
+uniform vec4 uWell; // the dip: its middle in tiles, its width and depth in px
+uniform vec4 uRing; // a ring of light over it: radius, width, strength; then how far the wall is dragged round
+uniform vec4 uDim;  // something huge hanging over the wall: its middle in tiles, its radius in px, how much light it takes away
+uniform vec2 uNear; // where the last row is, in front of a low camera; how dark it gets on the way there
+/** Moves a point into the dip. Returns how much light still reaches it, and how warm that light is. */
+vec2 sag(inout vec3 p, inout vec3 n) {
+  vec2 mid = vec2((uWell.x - uGrid.x) * uT + uGrid.z, uGrid.w - (uWell.y - uGrid.y) * uT), d = p.xy - mid;
+  float a2 = uWell.z * uWell.z, k = 1.0 / (dot(d, d) + a2), g = uWell.z * sqrt(k), from = (length(d) - uRing.x) / uRing.y;
+  float turn = uRing.w * a2 * k, s = sin(turn), c = cos(turn);
+  d = vec2(c * d.x - s * d.y, s * d.x + c * d.y);
+  p = vec3(mid + d, p.z - uWell.w * g);
+  // the slope is shaded at half its strength, or the far side would shine like day
+  n = normalize(vec3(c * n.x - s * n.y, s * n.x + c * n.y, n.z) - vec3(0.5 * n.z * uWell.w * g * k * d, 0.0));
+  vec2 o = p.xy - vec2((uDim.x - uGrid.x) * uT + uGrid.z, uGrid.w - (uDim.y - uGrid.y) * uT);
+  float open = 1.0 - 0.96 * smoothstep(0.4, 0.84, g) * min(1.0, uWell.w / uWell.z);
+  open *= 1.0 - uNear.y * (1.0 - smoothstep(0.0, uT * 34.0, p.y - uNear.x));
+  return vec2(open * (1.0 - uDim.w * (1.0 - smoothstep(0.25, 1.5, length(o) / uDim.z))), uRing.z * exp(-from * from));
+}`;
+
 export const tileVert = /* glsl */ `
 ${PLACE}
+#ifdef WELL
+${SAG}
+#endif
 uniform mat4 uSunVP;
 uniform vec3 uSun;
 uniform float uSub;
@@ -60,7 +84,9 @@ varying float vTint, vRand, vFoot, vSide;
 void main() {
   vec3 n;
   vec3 w = place(position, n);
-  vN = n; vTint = aState.z;
+  vTint = aState.z;
+  vec4 s = uSunVP * vec4(w + n * uT * 0.12 + uSun * uT * 0.1, 1.0);
+  vSunPos = s.xyz / s.w * 0.5 + 0.5;
 #ifdef LOOSE
   vRand = 0.5; vFoot = 0.5 * (0.5 - position.z); vSide = 1.0 - aState.x;
 #else
@@ -68,9 +94,13 @@ void main() {
   vFoot = position.z < -0.5 ? 1.0 : 0.0;
   // edges of a tilted tile stay quiet; the flanks of a raised column may catch light
   vSide = normal.z > 0.5 ? 1.0 : mix(0.3, 0.86, clamp(aState.y / uT, 0.0, 1.0));
+#ifdef WELL
+  vec2 reach = sag(w, n);
+  vSide *= reach.x;
+  vTint += reach.y * (1.0 - vTint);
 #endif
-  vec4 s = uSunVP * vec4(w + n * uT * 0.12 + uSun * uT * 0.1, 1.0);
-  vSunPos = s.xyz / s.w * 0.5 + 0.5;
+#endif
+  vN = n;
   w.y += uSub;
   vW = w;
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);

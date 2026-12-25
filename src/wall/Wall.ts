@@ -1,7 +1,7 @@
 import {
   BufferAttribute, BufferGeometry, Color, ColorManagement, DepthTexture, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry,
   LinearSRGBColorSpace, Matrix4, Mesh, NearestFilter, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial,
-  MeshBasicMaterial, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget,
+  MeshBasicMaterial, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget, type IUniform,
 } from 'three';
 import { sunFrag, sunVert, tileFrag, tileVert } from './shaders';
 import type { Light } from './light';
@@ -49,6 +49,10 @@ export interface Painter {
   scene?: boolean;
   /** scenes only: 1 is all there, 0 is sunk into the wall */
   fade?: number;
+  /** For a scene with objects of its own: called once, with the place to put them and the values the wall's shaders use. */
+  build?(scene: Scene, uniforms: Record<string, IUniform>): void;
+  /** It's off the screen now: put away anything it keeps outside its slot. */
+  gone?(): void;
 }
 export interface Pose { pitch: number; yaw: number; dist: number; tx: number; ty: number; tz: number }
 export const REST: Pose = { pitch: 0, yaw: 0, dist: 1, tx: 0, ty: 0, tz: 0 };
@@ -62,11 +66,15 @@ const HALF_FOV = Math.tan((FOV * Math.PI) / 360);
 const INDICES = 30;
 /** the most loose blocks there can be at once */
 const SPARE = 160;
+/** The most pixels the wall draws. A 5K screen has 15 million, which would take most of its time and look no better. */
+const PIXELS = 6e6;
 
 export class Wall {
   readonly still: boolean;
   /** extra canvas above and below the screen, px; 0 when the canvas is fixed to the screen */
   readonly over: number;
+  /** a film's camera comes down close to the wall, which takes the same number of rows in front of it in a short window as in a tall one */
+  private readonly film: boolean;
   private readonly gl: WebGLRenderer;
   private readonly scene = new Scene();
   private readonly cam = new PerspectiveCamera(FOV, 1, 10, 20000);
@@ -82,6 +90,8 @@ export class Wall {
   /** canvas width and height, screen height, tile size */
   private W = 0; private H = 0; private V = 0; private T = 10;
   private cols = 0; private rows = 0; private ox = 0; private oy = 0; private x0 = 0;
+  /** the usual number of spare rows above the screen, and how many a low camera leaves there: it needs them in front of it instead */
+  private above = 0; private leave = 0;
   private n = 0;
   /** wall px at the canvas's top edge; the wall row there; how far that row is cut off */
   private off = 0; private base = 0; private sub = 0; private y = 0; private placed = false;
@@ -112,7 +122,11 @@ export class Wall {
   cover?: (y: number) => number;
   private dirty = true; private wake = 2; private sunDirty = true; private uploadAll = true;
   private lo = 1e9; private hi = -1;
-  private quality: number; private slow = 0; private counted = 0;
+  /** a scene on the screen moves objects of its own; ms since the last drawn frame */
+  private alive = false; private since = 0;
+  private quality = 1; private density = 0; private slow = 0; private late = 0; private counted = 0;
+  /** the screen's own time between frames, ms: 17 on most, 8 on a fast one */
+  private pace = 1000 / 60;
 
   /** time between frames, and time spent working inside each one, in ms; newest last */
   readonly frames: number[] = [];
@@ -125,12 +139,11 @@ export class Wall {
   /** called after every rendered frame, for labels pinned to 3D positions */
   onRender?: () => void;
 
-  constructor(readonly canvas: HTMLCanvasElement, opts: { still: boolean; over: number }) {
-    this.still = opts.still; this.over = opts.over;
+  constructor(readonly canvas: HTMLCanvasElement, opts: { still: boolean; over: number; film: boolean }) {
+    this.still = opts.still; this.over = opts.over; this.film = opts.film;
     this.gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.gl.outputColorSpace = LinearSRGBColorSpace;
     this.gl.info.autoReset = false;
-    this.quality = Math.min(devicePixelRatio || 1, 2);
     this.ctx = this.board.getContext('2d', { willReadFrequently: true })!;
 
     const small = canvas.clientWidth < 700;
@@ -162,6 +175,12 @@ export class Wall {
   add(el: Element | null, painter: Painter) {
     if (el) this.slots.push({ el, painter, x: 0, y: 0, w: 0, h: 0, born: -1, seen: false });
     if (painter.scene && !this.looseGeo) this.makeLoose();
+    if (!painter.build) return;
+    // only a page that needs it pays for a wall that can sag
+    this.mat.defines = { ...this.mat.defines, WELL: 1 }; this.mat.needsUpdate = true;
+    Object.assign(this.mat.uniforms, { uWell: { value: new Vector4(0, 0, 1, 0) }, uRing: { value: new Vector4(1, 1, 0, 0) }, uDim: { value: new Vector4(0, 0, 1, 0) }, uNear: { value: new Vector2() }, uDots: { value: this.ratio } });
+    this.ends();
+    painter.build(this.scene, this.mat.uniforms);
   }
 
   private makeLoose() {
@@ -213,8 +232,17 @@ export class Wall {
     this.anchor = anchor;
     if (p.pitch === q.pitch && p.yaw === q.yaw && p.dist === q.dist && p.tx === q.tx && p.ty === q.ty && p.tz === q.tz) return;
     this.pose = { ...p };
+    this.leave = this.above - this.nearer(p);
     if (p.pitch > 0.02 !== q.pitch > 0.02) { this.aimSun(); this.wake = 2; this.uploadAll = true; }
     this.dirty = true;
+  }
+  /** How many more rows than usual the bottom corners of this view need, before they meet the wall. */
+  private nearer({ pitch, yaw, dist, ty, tz }: Pose) {
+    const s = Math.sin(pitch), c = Math.cos(pitch), a = Math.sin(yaw), b = Math.cos(yaw), D = (this.V / 2 / HALF_FOV) * dist, down = c + s * HALF_FOV;
+    if (down < 0.01) return 0;
+    const at = ty - D * s * b + ((s - c * HALF_FOV) * b - Math.abs(a) * HALF_FOV * (this.W / this.V)) * ((tz + D * c) / down);
+    const spare = this.rows - this.above - (this.over + this.V / 2) / this.T;
+    return Math.max(0, Math.min(this.above - 12, Math.ceil((-at / this.T - spare + 3) / 6) * 6));
   }
 
   /** Compile the shaders off the main thread, so the page stays responsive while the wall gets ready. */
@@ -228,6 +256,7 @@ export class Wall {
     this.sunDirty = true;
     this.render();
     this.looseGeo.instanceCount = 0;
+    for (const s of this.slots) s.painter.gone?.();
     this.dirty = true;
   }
 
@@ -301,15 +330,18 @@ export class Wall {
   }
 
   resize() {
-    const W = this.canvas.clientWidth, H = this.canvas.clientHeight;
-    if (!W || !H || (W === this.W && H === this.H)) return false;
+    const W = this.canvas.clientWidth, H = this.canvas.clientHeight, density = Math.min(devicePixelRatio || 1, 2), sharper = density !== this.density;
+    if (!W || !H) return false;
+    // also when the window moves to another screen, or someone zooms
+    if (sharper) this.density = this.quality = density;
+    if (W === this.W && H === this.H) { if (sharper) { this.sharpen(); this.render(); } return false; }
     this.W = W; this.H = H; this.V = H - this.over * 2;
     // small enough to draw a face, large enough to see each tile turn
     this.T = W < 700 ? W / 72 : Math.max(7.5, Math.min(W / 180, H / 106));
     const vc = Math.ceil(W / this.T), vr = Math.ceil(H / this.T) + 1;
     this.x0 = (W - vc * this.T) / 2;
     // spare tiles past the edges, so the wall still fills the frame when the camera drops low
-    this.ox = Math.round(vc * 0.12); this.oy = Math.round((this.V / this.T) * 0.72);
+    this.ox = Math.round(vc * 0.12); this.oy = this.above = this.leave = Math.round(Math.max((this.V / this.T) * 0.72, this.film ? 92 : 0));
     this.cols = vc + this.ox * 2; this.rows = vr + this.oy + Math.round((this.V / this.T) * 0.14);
     const n = (this.n = this.cols * this.rows);
 
@@ -348,23 +380,35 @@ export class Wall {
     const top = H / 2 + this.oy * this.T, low = H / 2 - (this.rows - this.oy) * this.T;
     this.back.scale.set(this.cols * this.T, top - low, 1);
     this.back.position.set(0, (top + low) / 2, -this.T * 2.2);
-    (u.uFade.value as Vector3).set((this.cols * this.T) / 2, top, 0);
-    this.gl.setPixelRatio(this.quality);
-    this.gl.setSize(W, H, false);
+    u.uFade.value.x = (this.cols * this.T) / 2;
+    this.ends();
+    this.sharpen();
     if (this.light) this.aimSun();
     this.dirty = this.uploadAll = true; this.wake = 2;
     return true;
   }
 
+  /** where the wall's last rows are now, at the far end and at the near one */
+  private ends() {
+    const { uFade, uNear } = this.mat.uniforms;
+    uFade.value.y = this.H / 2 + this.oy * this.T;
+    if (uNear) uNear.value.x = uFade.value.y - this.rows * this.T;
+  }
+
   /** Put the canvas's top edge at a wall position, recycling the rows that fell off the far side. */
   private place(top: number) {
     if (this.over) top = Math.round(top);
-    const base = Math.floor(top / this.T), k = base - this.base;
+    const base = Math.floor(top / this.T), k = base - this.base + this.oy - this.leave;
+    if (this.oy !== this.leave) {
+      this.oy = this.leave;
+      this.mat.uniforms.uGrid.value.y = this.oy;
+      this.ends(); this.aimSun();
+    }
     if (!this.placed || Math.abs(k) >= this.rows) this.fresh.fill(1);
     else if (k) this.shift(k);
     this.placed = true;
     this.base = base; this.off = top; this.sub = top - base * this.T;
-    this.mat.uniforms.uSub.value = this.sub; this.mat.uniforms.uBase.value = base;
+    this.mat.uniforms.uSub.value = this.sub; this.mat.uniforms.uBase.value = base - this.oy;
     if (this.over) this.canvas.style.transform = `translate3d(0,${top}px,0)`;
     this.dirty = true;
     return k !== 0 || this.fresh[0] === 1;
@@ -390,7 +434,7 @@ export class Wall {
     c.up.set(0, 1, 0); c.lookAt(0, 0, 0); c.updateMatrixWorld();
     const inv = c.matrixWorld.clone().invert(), p = new Vector3();
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
-    const top = this.H / 2 + (tilted ? this.oy * this.T : this.T * 6), low = -this.H / 2 - this.T * 5;
+    const top = this.H / 2 + (tilted ? this.oy * this.T : this.T * 6), low = -this.H / 2 - (5 + this.above - this.oy) * this.T;
     const side = this.W / 2 + this.ox * this.T * (tilted ? 1 : 0.2);
     for (const X of [-side, side]) for (const Y of [low, top]) for (const Z of [-this.T * 8, this.T * 18]) {
       p.set(X, Y, Z).applyMatrix4(inv);
@@ -412,7 +456,8 @@ export class Wall {
     this.cam.fov = (Math.atan(this.H / 2 / reach) * 360) / Math.PI;
     this.cam.aspect = this.W / this.H;
     this.cam.setViewOffset(this.W, this.H, 0, dy, this.W, this.H);
-    this.cam.up.set(-Math.sin(p.yaw), Math.cos(p.yaw), 0);
+    // worked out rather than guessed, so a camera low enough to look up at something stays the right way up
+    this.cam.up.set(-Math.sin(p.yaw) * c, Math.cos(p.yaw) * c, s);
     this.cam.position.set(
       p.tx + D * s * Math.sin(p.yaw) + this.par.x * D * 0.028 * flat,
       p.ty + dy - D * s * Math.cos(p.yaw) - this.par.y * D * 0.028 * flat,
@@ -424,7 +469,7 @@ export class Wall {
     (u.uEye.value as Vector3).copy(this.cam.position);
     (u.uFade.value as Vector3).z = Math.min(p.pitch / 0.35, 1);
     (u.uPool.value as Vector3).set((this.pool.x * this.W) / 2, dy - (this.pool.y * this.V) / 2, this.pool.z);
-    this.back.visible = p.pitch < 0.35;
+    this.back.visible = p.pitch < 0.35 && !(u.uWell?.value.w > 1);
   }
 
   // --- per frame ----------------------------------------------------------
@@ -445,9 +490,12 @@ export class Wall {
     let paint = false;
     const ahead = this.over ? Math.max(-this.over / 2, Math.min(this.over / 2, v * 2)) : 0;
     const drift = Math.abs(y - this.over - this.off);
-    if (!this.placed || (this.over ? drift > this.over * 0.4 : drift > 0.01)) paint = this.place(y - this.over + ahead);
+    if (!this.placed || this.leave !== this.oy || (this.over ? drift > this.over * 0.4 : drift > 0.01)) paint = this.place(y - this.over + ahead);
 
     if (this.look()) paint = true;
+    // The graphics card moves a scene's own objects, so there is something new to draw although no tile has changed.
+    // While the page rests, 60 to 90 times a second is plenty for that, also on a faster screen.
+    if (this.alive && (this.since += raw) > 9.2) this.dirty = true;
     if (paint || this.wake > 0 || this.t < this.holdUntil + 0.1) { this.paint(); if (this.wake > 0) this.wake--; }
 
     const moving = this.step(dt);
@@ -460,11 +508,12 @@ export class Wall {
   /** Which slots are showing, and whether any of them is still animating. */
   private look() {
     let live = false;
+    this.alive = false;
     const from = this.off - this.oy * this.T, to = this.off + (this.rows - this.oy) * this.T;
     for (const s of this.slots) {
       const was = s.seen;
       s.seen = s.w > 0 && s.y + s.h > from && s.y < to && this.depth(s) > 0;
-      if (s.seen !== was) this.wake = 2;
+      if (s.seen !== was) { this.wake = 2; if (was) s.painter.gone?.(); }
       if (!s.seen) continue;
       if (s.born < 0) {
         const shown = Math.min(s.y + s.h, this.y + this.V) - Math.max(s.y, this.y);
@@ -473,7 +522,10 @@ export class Wall {
       const p = s.painter, age = this.t - s.born;
       // an animation nobody can see doesn't run
       if (this.still || s.born < 0 || s.y + s.h < this.y - 20 || s.y > this.y + this.V + 20) continue;
-      if (p.live === true || (typeof p.live === 'number' && age < p.live) || (p.reveal && age < 1.6)) live = true;
+      if (p.live === true || (typeof p.live === 'number' && age < p.live) || (p.reveal && age < 1.6)) {
+        live = true;
+        if (p.build) this.alive = true;
+      }
     }
     return live;
   }
@@ -510,9 +562,9 @@ export class Wall {
     for (const s of this.slots) {
       if (!s.seen) continue;
       const f = this.frame(s);
-      top = Math.min(top, Math.max(0, Math.floor(f.y) - 1)); end = Math.max(end, Math.min(rows, Math.ceil(f.y + f.h) + 1));
       run.push({ s, f });
       if (s.painter.draw && !(s.painter.reveal && f.age <= 0)) {
+        top = Math.min(top, Math.max(0, Math.floor(f.y) - 1)); end = Math.max(end, Math.min(rows, Math.ceil(f.y + f.h) + 1));
         ctx.save(); ctx.beginPath(); ctx.rect(f.x, f.y, f.w, f.h); ctx.clip();
         s.painter.draw(f);
         ctx.restore();
@@ -546,7 +598,7 @@ export class Wall {
       for (let i = a; i < b; i++) { lum[i] = lum2[i]; liftT[i] = lift2[i]; tintT[i] = tint2[i]; }
       this.awake[r] = 1;
       if (fresh[r]) {
-        const held = this.t < this.holdUntil, from = (this.base + r) * 1013;
+        const held = this.t < this.holdUntil, from = (this.base - this.oy + r) * 1013;
         for (let i = a; i < b; i++) {
           ang[i] = held ? 0 : angle(lum[i]); lft[i] = held ? 0 : liftT[i]; tnt[i] = tintT[i]; angV[i] = lftV[i] = 0;
           if (!held) hold[i] = 0;
@@ -643,7 +695,10 @@ export class Wall {
   private render() {
     this.aim();
     const g = this.mesh!.geometry, flat = this.pose.pitch < 0.001;
-    const count = flat && this.opt.window ? (this.rows - Math.max(0, this.oy - 3)) * this.cols : this.n;
+    // Rows nobody can see: above the screen when the wall is flat, and when the camera leans, those far enough away to have the
+    // haze's own colour. Down on the ground (uNear) they still hide what glows behind the horizon.
+    const gone = !this.opt.window ? 0 : flat ? Math.max(0, this.oy - 3) : this.pose.pitch > 0.36 && !this.mat.uniforms.uNear?.value.y ? Math.floor((this.oy + this.H / 2 / this.T) * 0.195) : 0;
+    const count = (this.rows - gone) * this.cols;
     const uploaded = this.uploadAll || this.hi >= 0;
     if (uploaded) {
       this.state.clearUpdateRanges();
@@ -665,7 +720,7 @@ export class Wall {
     }
     this.gl.render(this.scene, this.cam);
     this.stat.calls = this.gl.info.render.calls + alone * (this.mat.uniforms.uShadowOn.value ? 2 : 1);
-    this.dirty = false;
+    this.dirty = false; this.since = 0;
     this.onRender?.();
   }
 
@@ -710,21 +765,31 @@ export class Wall {
     this.scene.add(this.soloMesh); this.sunScene.add(this.soloSunMesh);
   }
 
+  /** how many of its own pixels the wall draws for each px of the page */
+  private get ratio() { return Math.min(this.quality, Math.max(1, Math.sqrt(PIXELS / (this.W * this.H)))); }
+  /** Uses the ratio of the moment. Whoever calls this has to draw straight away, because a resized canvas is blank. */
+  private sharpen() {
+    this.gl.setPixelRatio(this.ratio);
+    this.gl.setSize(this.W, this.H, false);
+    if (this.mat.uniforms.uDots) this.mat.uniforms.uDots.value = this.ratio;
+  }
   /** If the machine can't hold a smooth rate, give up resolution before motion. */
   private tune(raw: number) {
     if (raw > 200) return;
-    this.counted++;
-    if (raw > 24) this.slow++;
-    if (this.counted < 45) return;
-    if (this.slow > 22) {
-      if (this.quality > 1) this.quality = Math.max(1, this.quality - 0.5);
+    if (raw > 24) this.slow++; else if (raw > this.pace * 1.45) this.late++;
+    if (++this.counted < 45) return;
+    const was = this.ratio, { slow, late } = this;
+    this.counted = this.slow = this.late = 0;
+    this.pace = Math.min(17, this.frames.slice(-90).sort((a, b) => a - b)[8] ?? 17);
+    if (slow > 22) {
+      if (was > 1) this.quality = Math.max(1, was - (slow > 36 ? 1 : 0.5));
       else if (this.mat.uniforms.uShadowOn.value) this.mat.uniforms.uShadowOn.value = 0;
-      else if (this.quality > 0.7) this.quality = 0.7;
-      this.gl.setPixelRatio(this.quality);
-      this.gl.setSize(this.W, this.H, false);
-      this.dirty = true;
-    }
-    this.counted = this.slow = 0;
+      else if (was > 0.7) this.quality = 0.7;
+      else return;
+    } else if (slow + late > 22 && was > 1.25) this.quality = Math.max(1.25, was - 0.25); // a fast screen that misses every other frame looks uneven
+    else return;
+    this.sharpen();
+    this.render();
   }
 
   /** Run the physics to rest and draw one frame. Used by screenshots. */
@@ -747,9 +812,9 @@ export class Wall {
   }
 }
 
-/** Brightness to tilt. */
 /** Each tile's own stiffness comes from here, so a wave of them never moves in lockstep. */
 const DICE = Float32Array.from({ length: 4096 }, () => Math.random());
+/** Brightness to tilt. */
 function angle(l: number) { return l < 0.5 ? (l * 2 - 1) * DARK : (l * 2 - 1) * LIT; }
 function push(a: number[], v: number) { a.push(v); if (a.length > 240) a.shift(); }
 

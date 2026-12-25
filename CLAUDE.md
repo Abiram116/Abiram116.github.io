@@ -98,6 +98,10 @@ Known deviations, kept here so they aren't rediscovered each session:
   `src/search/answers.ts` and `projects.ts`.
 - The AI page says "Checked on 25 December 2026". The chip export bill was waiting
   for the president's signature, with a deadline of 1 January 2027.
+- The AI page also quotes Altman from December 2026, counts about 149,000 signatures
+  on the superintelligence statement, and names Model 8 and its 14-day test as the newest.
+- Its Model 7 chapter (`#silent`) follows two December 2026 reports, and the question
+  box repeats it (`silent` in `answers.ts`).
 
 ## The pages
 
@@ -124,7 +128,8 @@ the AI scenes, search results, and a playable bit of Grave Dash.
 
 - `src/wall/` is the engine: `Wall.ts` (tiles, springs, camera, shadows),
   `shaders.ts`, `light.ts` (time of day), `painters.ts` (flat pictures), `story.ts`
-  (the AI page's scenes and pictures, loaded only when a page needs them).
+  (the AI page's scenes and pictures, loaded only when a page needs them), `scene.ts`
+  (what every 3D scene shares) and `edge.ts` (the singularity film).
 - Tiles belong to the page, not the screen. Rows are recycled as you scroll, and
   rows at rest cost nothing. Layout is read in `measure()` on resize, never while
   scrolling.
@@ -140,6 +145,8 @@ the AI scenes, search results, and a playable bit of Grave Dash.
   reading it back costs about 7 ms on every frame, everywhere on the page.
 - Screens sit in `.mount` (one), `.mount-set` (a desktop window and two phones) or
   `.mount-games`. Their rims and corners are part of the image files.
+- `scores` in `story.ts` is a chart: figure 5.1.2.A of Anthropic's December 2026 risk
+  update, read off the picture. Good enough to draw, not to quote.
 - On Play, `Graves` in `painters.ts` is the skulls you can cut. `gravedash.mp4` is
   the silent loop; `gravedash-trailer.mp4` (15 MB) loads only when someone asks for it.
 - The three switches in `#speed` really turn the optimisations off. They restore
@@ -152,12 +159,22 @@ the AI scenes, search results, and a playable bit of Grave Dash.
   builds the picture behind the words. **Simple** (phones, tablets, narrow windows,
   reduced motion): the heading, one picture that plays once, then the words. The
   query is in `src/util.ts` and `src/style.css`; change both.
+- **Films** (`.act.one-take`, `film: Shot[]`) are one unbroken camera move over all the
+  steps, with the words in a left column. The singularity scene is the only one. Its
+  `build()` adds shapes of its own to the wall, `abyss` is its light, and `uNear` darkens
+  the wall's last rows in front of a low camera. Don't name the class `film`: the phone
+  on Play uses that.
 - `src/acts.ts` places the camera. A scene lists the points that must stay in view in
   `shots()`, and the camera fits them into the space the words leave free. So a scene
   can't cover the text on any screen; never position the camera by hand.
+- The camera follows the scroll with some weight (`Heavy`). Tied straight to it, the
+  picture jumped with every notch of a mouse wheel, although no frame was late.
 - `f.put(...)` stands a loose block anywhere, for things that move freely. `stop` is
   the moment the simple version freezes at. `prepare()` is for slow sums, done a few
   milliseconds at a time while the page is quiet.
+- The wall isn't drawn when nothing on it moves. A scene with shapes of its own
+  (`build`) is the exception and is always drawn while it is on screen. When it wasn't,
+  the black hole froze each time the scrolling stopped.
 - A scene never plays backwards on its way out. It keeps its last picture, leaves with
   the page and sinks as one piece (`fade`), while the camera levels out. The picture
   above a scene sinks before the camera leans in (`lead`, `wall.cover`), or it would
@@ -169,7 +186,15 @@ the AI scenes, search results, and a playable bit of Grave Dash.
 
 - `stacked` in `src/util.ts` and the matching query in `src/style.css` decide it.
   Change them together.
-- He asked for phones to stay simple: no pinned scenes, fewer pictures, plain text.
+- He asked for phones to stay simple: no pinned scenes, plain text. Then he missed the
+  pictures, so the scenes a phone skips are there as photos (`part:photo`,
+  `public/media/ai/`). In a scene each photo holds still at the top while its words
+  scroll under it, in CSS alone. Elsewhere it has a caption that says what it shows.
+- A picture only shows what the words next to it are about. He saw a finished scene
+  above its explanation and asked how anyone was meant to understand it. So on phones
+  the live picture stops after the first step, and the later steps have photos.
+- After changing a scene, retake its photos with `scripts/phone_photos.mjs`. The two of
+  `#people` have 11,232 tiles, and `PHOTO` in `main.ts` works out the numbers from that.
 - Navigation is a dock at the bottom. Fingers brush the wall sideways, a tap makes a
   ring, tilting the phone moves the light.
 - Nothing tilts or reflows on touch, and the name and email stay on one line.
@@ -177,29 +202,36 @@ the AI scenes, search results, and a playable bit of Grave Dash.
 ### Keeping it smooth
 
 Measured on a real GPU with a brand-new browser profile, because a first visit is
-the slow one, and on a phone layout with the processor slowed 4x. What cost frames,
-so it isn't reintroduced:
+the slow one, and on a phone layout with the processor slowed 4x. Late frames are only
+half of it: also check how evenly the camera moves with real wheel notches, and that a
+moving scene keeps moving at rest. What cost frames, so it isn't reintroduced:
 
 - Large `box-shadow` blurs. Use the gradients and `public/media/shadow.webp`.
 - Rounding a screenshot in CSS. The corners are cut in the image files.
 - Starting a video mid-scroll. It waits until the page is at rest, and the Grave
   Dash one also waits until the tiles have stopped.
 - Animating the nav underline.
+- Drawing every pixel of a 5K screen. The wall stops at 6 million, and `tune()` gives up
+  sharpness before motion, on 120 Hz screens too.
 - Setting up the question box in one go. It is built in 4 ms slices.
 - The first time anything is drawn. `rehearse()` in `main.ts` and `warm()` in
   `Wall.ts` draw each kind of thing once while the page loads: leaning screenshots,
   a sheet's shadow, fading words, the big name, a loose block. A new kind of picture
-  probably belongs there too.
+  probably belongs there too. Words that fade in place and words that fade as they move
+  count as two kinds.
 - The page colour is set on the root element, not through a custom property that
   every element inherits.
 
 ### Scrolling and the keyboard
 
-- All smooth scrolling goes through `Scroller` in `main.ts`, never plain Lenis. Lenis
+- All smooth scrolling goes through `Scroller` in `src/scroll.ts`, never plain Lenis. Lenis
   can creep towards a target of exactly half a pixel forever, and until it stops it
   drags the page back from the scrollbar and the keyboard.
 - In a pinned scene only one step shows at a time. Tabbing to a link in a hidden step
   scrolls to that step (`hidden()` in `acts.ts`), so a new scene works by keyboard too.
+- A trackpad already glides, so `Scroller` follows it closely and smooths only wheels with
+  notches. It leaves sideways swipes, pinches and zoomed-in pages to the browser. This was
+  tested with simulated trackpads, never on a real Mac.
 
 ## The question box
 
@@ -229,6 +261,8 @@ hasn't said something in public, the answer is that it isn't here.
   properties rather than hard-coding colours. `--calm` is written by JavaScript
   as the light changes.
 - The sun colour (`--sun`) is an accent for one thing at a time. Don't spread it.
+- Browsers and chat apps remember the icon and the share pictures by file name. When one
+  changes, give it a new name (`public/assets/`, `src/parts/head.html`, each page's head).
 - No custom cursor and no preloader. Both were tried and rejected.
 - No scrollbar at the side. He asked for it to be hidden.
 - Space Learn is a two-person project. Retrieval and the evaluation suite are

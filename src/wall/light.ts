@@ -16,6 +16,8 @@ export const DAY = {
   golden: key([0.42, 0.62, 0.52], '#fff0d6', '#8fb9dc', '#1f5c94', '#0b2a4e'),
   dusk: key([0.62, 0.52, 0.4], '#ffa566', '#a3607a', '#1b3766', '#091430'),
   night: key([-0.4, 0.66, 0.56], '#b4d2f3', '#46699c', '#10264a', '#040a1a'),
+  /** for the black hole: a night with nothing in it */
+  abyss: key([-0.5, 0.56, 0.6], '#a6c4ee', '#34568d', '#0a1631', '#02050e'),
   dawn: key([-0.66, 0.5, 0.42], '#ffe0bd', '#a9b6d6', '#2a5f98', '#0d2a51'),
 };
 export type Hour = keyof typeof DAY;

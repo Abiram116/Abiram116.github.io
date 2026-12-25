@@ -4,14 +4,14 @@ import { defineConfig, type Plugin } from 'vite';
 /**
  * The header, the closing section and the <head> are the same on every page, so
  * they live once in src/parts. `<!-- part:end light=dusk -->` pulls one in, and
- * `{{light}}` inside it takes the value.
+ * `{{light}}` inside it takes the value. A value with spaces goes in quotes.
  */
 const parts: Plugin = {
   name: 'parts',
   transformIndexHtml: {
     order: 'pre',
     handler: (html) => html.replace(/<!-- part:(\w+)(.*?)-->/g, (_, name: string, args: string) => {
-      const given = Object.fromEntries([...args.matchAll(/(\w+)=(\S+)/g)].map((m) => [m[1], m[2]]));
+      const given = Object.fromEntries([...args.matchAll(/(\w+)=(?:"([^"]*)"|(\S+))/g)].map((m) => [m[1], m[2] ?? m[3]]));
       return readFileSync(new URL(`./src/parts/${name}.html`, import.meta.url), 'utf8').trim().replace(/\{\{(\w+)\}\}/g, (_m, k: string) => given[k] ?? '');
     }),
   },

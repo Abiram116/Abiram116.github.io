@@ -1,12 +1,14 @@
-import Lenis from 'lenis';
 import { Act } from './acts';
 import { setupAsk } from './ask';
 import { middle, setupArena, setupSwitches, setupTrailer } from './play';
+import { Scroller } from './scroll';
 import { $, $$, clamp, simple, smooth, stacked, still, touch } from './util';
 import type { Painter, Pose } from './wall/Wall';
 import type { Hour } from './wall/light';
 
 const root = document.documentElement;
+/** how many tiles the wall had when the photos of the people scene were taken */
+const PHOTO = 11232;
 
 // --- plain page behaviour, independent of the wall ---
 
@@ -21,19 +23,8 @@ copy?.addEventListener('click', async () => {
   setTimeout(() => (copy.textContent = 'Copy address'), 2200);
 });
 
-/**
- * Lenis stops when the page and its target round to the same pixel. It can creep
- * towards exactly half a pixel forever, and all that time it pulls the page back
- * from the keyboard and the scrollbar. So no target is ever left on the half.
- */
-class Scroller extends Lenis {
-  override scrollTo(...[to, o]: Parameters<Lenis['scrollTo']>) {
-    const half = typeof to !== 'number' || Math.abs((to % 1) - 0.5) < 0.02;
-    super.scrollTo(to, half ? { ...o, offset: (o?.offset ?? 0) + 0.04 } : o);
-  }
-}
-/** Smoothed wheel scrolling with a mouse. Fingers keep the phone's own scrolling, which nothing beats. */
-const lenis = !still && !touch ? new Scroller({ lerp: 0.11, anchors: true }) : null;
+/** Smoothed scrolling with a mouse or a trackpad. Fingers on glass keep the phone's own scrolling, which nothing beats. */
+const lenis = !still && !touch ? new Scroller() : null;
 
 const glide = (y: number) => { if (lenis) lenis.scrollTo(y); else scrollTo({ top: y, behavior: still ? 'auto' : 'smooth' }); };
 /** Bring something to the upper part of the screen, unless it's there already. */
@@ -70,19 +61,19 @@ setupTrailer(lenis, () => films.forEach((f) => f.v.pause()), () => playFilms());
  * The first time a browser draws a leaning picture, or the same one upright, it
  * builds a GPU program for it, which drops frames if that happens mid-scroll. So
  * both are drawn once while the page loads, 6px wide, in a corner, along with
- * the other kinds of picture: a sheet's shadow and words fading.
+ * the other kinds of picture: a sheet's shadow, words that fade as they move and
+ * words that fade in place, which the browser treats as two different things.
  */
 async function rehearse() {
   const box = document.createElement('div');
   box.className = 'rehearsal';
   box.setAttribute('aria-hidden', 'true');
-  box.innerHTML = '<div class="sheet"></div><div class="bay"><figure class="mount"><img src="/media/space-today.webp" alt=""></figure></div><div class="bay"><figure class="mount-set"><div class="phone"><img src="/media/space-today.webp" alt=""></div></figure></div>';
+  box.innerHTML = '<div class="sheet"></div><div class="bay"><figure class="mount"><img src="/media/space-today.webp" alt=""></figure></div><div class="bay"><figure class="mount-set"><div class="phone"><img src="/media/space-today.webp" alt=""></div></figure></div><i>a</i><i>a</i>';
+  // a picture with nothing see-through in it is drawn in yet another way
+  const poster = $<HTMLVideoElement>('video[poster]')?.poster;
+  if (poster) box.append(Object.assign(new Image(), { src: poster, alt: '' }));
   document.body.append(box);
   await Promise.all([...box.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
-  const words = document.createElement('i');
-  words.textContent = 'a';
-  box.append(words);
-  words.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], 130);
   for (const lean of ['.5', '1']) {
     box.style.setProperty('--in', lean);
     for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
@@ -114,7 +105,7 @@ async function raiseWall() {
   const rides = !lenis;
   root.classList.toggle('rides', rides);
   const canvas = $<HTMLCanvasElement>('#wall')!;
-  const wall = new Wall(canvas, { still, over: rides ? 200 : 0 });
+  const wall = new Wall(canvas, { still, over: rides ? 200 : 0, film: !rides && !!$('.one-take') });
 
   // --- what each part of the page draws: `data-wall` names the picture ---
   const heat = new P.Heat(434), graves = new P.Graves();
@@ -164,9 +155,9 @@ async function raiseWall() {
   /** Text that quotes how many tiles this screen holds. */
   const count = (n: number) => {
     if (tiles) tiles.textContent = `about ${(Math.round(n / 1000) * 1000).toLocaleString('en')}`;
-    // the wall as everyone alive, 8.2 billion, shared between the tiles you can see
-    const each = Math.round(8.2e9 / n / 1e4) * 1e4;
-    for (const u of units) u.textContent = u.dataset.people === 'each' ? each.toLocaleString('en') : Math.round(+u.dataset.people! > 1e4 ? +u.dataset.people! / each : each / +u.dataset.people!).toLocaleString('en');
+    // The wall as everyone alive, 8.2 billion, shared between the tiles you can see. On phones the last two numbers describe a photo.
+    const share = (tiles: number) => Math.round(8.2e9 / tiles / 1e4) * 1e4, each = share(n), theirs = stacked.matches ? share(PHOTO) : each;
+    for (const u of units) { const k = u.dataset.people!; u.textContent = (k === 'each' ? each : Math.round(+k > 1e4 ? +k / theirs : theirs / +k)).toLocaleString('en'); }
   };
 
   const measure = () => {
@@ -191,7 +182,7 @@ async function raiseWall() {
   let shown = '';
   // Set on the element itself. As an inherited --calm it restyled every element on the page, about 18 ms on a phone.
   const paintPage = () => { root.style.backgroundColor = `#${light.calm.getHexString()}`; };
-  const veils = $$('#people .act-stage');
+  const veils = $$('#people .act-stage, .one-take .act-stage');
   const setHour = (y: number) => {
     const from = y + V * 0.05, to = y + V * 1.05;
     let a: Hour = 'morning', b: Hour = 'morning', k = 0;
@@ -210,8 +201,8 @@ async function raiseWall() {
   };
 
   wall.onRender = () => { for (const a of acts) a.pin(); };
-  // whatever is above a scene makes way as the scene takes over
-  wall.cover = (y) => acts.reduce((k, a) => (y < a.place ? k * (1 - a.lead) : k), 1);
+  // whatever is above a scene makes way as the scene takes over, and so does what is below a film
+  wall.cover = (y) => acts.reduce((k, a) => k * (1 - (y < a.place ? a.lead : a.hush)), 1);
 
   // --- pointer ---
   const solid = 'a, button, input, .sheet > *, .step, .bay-note, [data-wall="graves"]';
@@ -335,6 +326,7 @@ async function raiseWall() {
     for (const a of acts) { const p = a.run(y, dt, V, simple()); if (p && (!scene || p.pitch > scene.pitch)) { scene = p; on = a; } }
     wall.setPose(scene ?? open(k) ?? REST, on ? on.place + on.h / 2 : null);
   };
+  let density = devicePixelRatio;
   const pass = (now: number) => {
     lenis?.raf(now);
     const y = scrollY, dt = Math.min(0.05, (now - last) / 1000);
@@ -343,6 +335,8 @@ async function raiseWall() {
     else if (now > restAt) { paintPage(); restAt = playFilms() ? now + 250 : Infinity; }
     pose(y, dt);
     wall.tick(now, toWall(y));
+    // the window was dragged to a sharper screen, which doesn't always count as a resize
+    if (density !== devicePixelRatio) { density = devicePixelRatio; relayout(); }
   };
   let frozen = false;
   const loop = (now: number) => { if (!frozen) pass(now); requestAnimationFrame(loop); };
