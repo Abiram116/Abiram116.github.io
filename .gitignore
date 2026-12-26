@@ -1,5 +1,10 @@
 .DS_Store
 Thumbs.db
 *Zone.Identifier
+
 node_modules/
 dist/
+
+# private notes and tool settings
+CLAUDE.md
+.claude/

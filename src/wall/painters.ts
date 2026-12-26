@@ -99,29 +99,6 @@ export const bands: Painter = (() => {
   };
 })();
 
-/** Jignasa: pages of text with a search pass moving down them, leaving its matches lit. */
-export const scan: Painter = {
-  live: true, reveal: true,
-  draw(f) {
-    const pitch = 4, lines = Math.ceil(f.h / pitch);
-    const at = ((f.t * 0.16) % 1.35) * lines;
-    for (let l = 0; l < lines; l++) {
-      if (l % 7 === 6) continue;
-      let x = 3;
-      const end = f.w - 3 - (l % 7 === 5 ? f.w * 0.45 : rand(l) * 6);
-      for (let k = 0; x < end; k++) {
-        const w = 2 + Math.floor(rand(l * 31 + k) * 8);
-        const hit = rand(l * 17 + k * 7) > 0.93;
-        const d = at - l;
-        const pass = d > 0 && d < 5 ? 1 - d / 5 : 0;
-        f.ctx.fillStyle = g(0.6 + pass * 0.18 + (hit && d > 0 ? 0.36 : 0));
-        f.ctx.fillRect(Math.round(f.x + x), Math.round(f.y + l * pitch), Math.min(w, end - x), 2);
-        x += w + 2;
-      }
-    }
-  },
-};
-
 /**
  * Space Learn: the FSRS-5 forgetting curve. Recall decays as
  * R(t) = (1 + 19/81 · t/S)^-0.5; a review lands when R reaches 90%, and each

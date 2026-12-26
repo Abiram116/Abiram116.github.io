@@ -11,6 +11,10 @@ const SL = 'https://github.com/Abiram116/New-Space-Learn';
 
 export const DETAILS: Record<string, Detail[]> = {
   spacelearn: [
+    { id: 'versus', chip: 'How is it different from NotebookLM?', links: [{ t: 'The code', u: SL }],
+      say: 'They answer questions about your notes, and so does this. The part I built is what happens after a wrong answer: it keeps the mistake, works out which idea you mixed up, and tells you what to fix next. Google’s study notebooks track your progress too, so I won’t say nobody else does it. In ours, every rule is in the code and you can read it.',
+      ask: 'how is it different from notebooklm|how is it different from chatgpt|how is it different from chatgpt and notebooklm|what is special about it next to notebooklm|what is special compared to chatgpt|notebooklm already does this|chatgpt already does this|gemini already does this|google already has this|is it better than notebooklm|is it better than gemini|notebooklm versus it|it vs notebooklm|it or notebooklm|compare it with notebooklm|compare it to chatgpt|isnt this just notebooklm|is it a copy of notebooklm|why not use notebooklm instead' },
+
     { id: 'trust', chip: 'Does Space Learn make things up?', links: [{ t: 'The evaluation', u: `${SL}#evaluation` }],
       say: 'It answers from your files and marks the page for each claim, so you can check it. When your files don’t cover a question it should say so. In Nandhitha’s evaluation it did that two times in three, which is its weakest number.',
       ask: 'does it make things up|does it make stuff up|what stops it from making stuff up|how do you stop it making things up|does it hallucinate|how do you prevent hallucinations in it|can i trust it|can it be wrong|does it lie|what if it does not know|what happens if my notes do not cover the question|what if the answer is not in my notes|does it say when it does not know|is it accurate|is it grounded|does it cite sources|guardrails in it' },
@@ -63,6 +67,10 @@ export const DETAILS: Record<string, Detail[]> = {
       ask: 'how is it different from pocket|is it like notion|how is it different from bookmarks|why not just use watch later|why not use a todo list|is there something like it already' },
   ],
   legion: [
+    { id: 'look', chip: 'Why does Legion Vitals look like that?',
+      say: 'It started out plain. Then I watched Cyberpunk: Edgerunners, loved it, and gave the dashboard that look.',
+      ask: 'why does it look like that|why is it so colourful|why the neon colours|is that a cyberpunk theme|what is the theme of it|the design of it|did you design the look of it|why does it look like cyberpunk|what inspired the look of it' },
+
     { id: 'mine', chip: 'Would Legion Vitals run on my laptop?', links: [{ t: 'Open an issue', u: 'https://github.com/Abiram116/Legion-Telemetry/issues' }],
       say: 'Probably not well. It’s for Windows 11, and the sensor names and thermal zones are tuned to my Legion 5. If you’d like it on yours, open an issue with your sensor readings.',
       ask: 'can it run on my laptop|can it run on my dell laptop|would it run on my laptop|does it work on other laptops|does it work on hp|does it work on asus|will it run on my pc|does it work on linux|does it work on mac|does it work on windows 10|does it support amd|can i install it on my computer' },
@@ -122,7 +130,7 @@ export const DETAILS: Record<string, Detail[]> = {
       say: 'It’s for Android. It isn’t out yet, so there’s no store page and no price.',
       ask: 'is it on ios|is it on iphone|is it on steam|is it on pc|which platforms is it on|is it an android game|is it free|how much will it cost|is there a release date|is it on the app store' },
     { id: 'hard', chip: 'How hard is Grave Dash?',
-      say: 'I made a bot for that question. It plays whole runs by itself, so I can see where people would keep dying. So far there are five chapters, five bosses and twelve trials.',
+      say: 'I made a bot for that question. It plays whole runs by itself, so I can see where people would keep dying. One trial beat it 10 times out of 14, so players now get six more seconds.',
       ask: 'how hard is it|is it difficult to play|is it hard to play|how long is the game|how many levels|how many bosses|how many chapters|what is the bot|how does the bot play' },
     { id: 'who',
       say: 'I’m making Grave Dash on my own. I haven’t written about how the art, the music or the story were made.',
@@ -144,7 +152,7 @@ export const DETAILS: Record<string, Detail[]> = {
       say: 'It’s remote. The company is in Hyderabad.',
       ask: 'is it remote|do you go to the office|where is it|where is the office|is it onsite|do you work from home' },
     { id: 'after',
-      say: 'It runs until March 2027. I’m looking for a role that starts after I graduate that year.',
+      say: 'It’s a six-month internship, from October 2026 to March 2027. I’m looking for a role that starts after I graduate that year.',
       ask: 'will you stay there after|will they hire you|are you getting a fulltime offer|what happens after it|can you leave early|are you happy there' },
     { id: 'gap',
       say: 'I haven’t written about that here. Please ask me by email.',

@@ -111,7 +111,7 @@ async function raiseWall() {
   const heat = new P.Heat(434), graves = new P.Graves();
   const pictures: Record<string, () => Painter> = {
     shade: () => P.shade('/media/hero.webp', () => wall.invalidate()),
-    bands: () => P.bands, scan: () => P.scan, curve: () => P.curve, sort: () => P.sort,
+    bands: () => P.bands, curve: () => P.curve, sort: () => P.sort,
     frames: () => P.frames(wall.frames), cost: () => P.cost(wall.work),
     heat: () => heat, graves: () => graves, name: () => P.lettering('ABIRAM'), ...S?.pictures,
   };
@@ -175,7 +175,7 @@ async function raiseWall() {
     // marked data-wide are left out of the phone layout, so they get no place at all.
     wall.measure((pageY, el) => ((narrow && el.hasAttribute('data-wide')) || !el.getClientRects().length ? -1e9 : acts.find((a) => a.plot === el)?.place ?? toWall(pageY)));
     // whatever is under these can't be seen, so the wall needn't draw it
-    if (rides) wall.paper = $$('.creds, .sheet, .words, .steps').map((el) => ({ w: el.getBoundingClientRect().width, ...at(el) })).filter((r) => r.h && r.w >= wall.size.W - 1).map((r) => [r.top, r.top + r.h] as [number, number]).sort((a, b) => a[0] - b[0]);
+    if (rides) wall.paper = $$('.creds, .also, .sheet, .words, .steps').map((el) => ({ w: el.getBoundingClientRect().width, ...at(el) })).filter((r) => r.h && r.w >= wall.size.W - 1).map((r) => [r.top, r.top + r.h] as [number, number]).sort((a, b) => a[0] - b[0]);
     count(Math.round((wall.size.W / wall.size.T) * (V / wall.size.T)));
     shown = ''; lastY = -1;
   };
